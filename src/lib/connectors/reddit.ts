@@ -1,3 +1,4 @@
+import { getIntegrations } from "../runtime-config";
 import { fetchWithTimeout } from "../urls";
 import type { Connector, ConnectorOutcome, ConnectorSource, NewComment, NewItem } from "./types";
 
@@ -21,20 +22,34 @@ type RedditListing = {
 const TOKEN_URL = "https://www.reddit.com/api/v1/access_token";
 const API = "https://oauth.reddit.com";
 
-let tokenCache: { token: string; expiresAt: number } | null = null;
+let tokenCache: { token: string; expiresAt: number; clientId: string } | null = null;
 
 export function redditCredentials() {
-  const clientId = process.env.REDDIT_CLIENT_ID ?? "";
-  const clientSecret = process.env.REDDIT_CLIENT_SECRET ?? "";
+  const overrides = getIntegrations().reddit;
+  const clientId = overrides.clientId || process.env.REDDIT_CLIENT_ID || "";
+  const clientSecret = overrides.clientSecret || process.env.REDDIT_CLIENT_SECRET || "";
   const userAgent =
-    process.env.REDDIT_USER_AGENT ??
+    overrides.userAgent ||
+    process.env.REDDIT_USER_AGENT ||
     "windows:community-intelligence:v1.0.0 (authorised read-only monitoring)";
-  return { clientId, clientSecret, userAgent, configured: !!(clientId && clientSecret) };
+  return {
+    clientId,
+    clientSecret,
+    userAgent,
+    approved: overrides.approved,
+    configured: !!(clientId && clientSecret),
+  };
 }
 
 async function getToken(): Promise<string> {
-  if (tokenCache && tokenCache.expiresAt > Date.now() + 30_000) return tokenCache.token;
   const { clientId, clientSecret, userAgent } = redditCredentials();
+  if (
+    tokenCache &&
+    tokenCache.clientId === clientId &&
+    tokenCache.expiresAt > Date.now() + 30_000
+  ) {
+    return tokenCache.token;
+  }
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
   const res = await fetchWithTimeout(
     TOKEN_URL,
@@ -58,6 +73,7 @@ async function getToken(): Promise<string> {
   tokenCache = {
     token: json.access_token,
     expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
+    clientId,
   };
   return tokenCache.token;
 }
@@ -105,19 +121,28 @@ export const redditConnector: Connector = {
   compliance:
     "Read-only via Reddit's official API. Reddit's terms require approval and written commercial permission before commercial data collection; rate limits are respected. No private communities, no scraping, no posting.",
   availability() {
-    const { configured } = redditCredentials();
-    return configured
-      ? {
-          available: true,
-          status: "connected",
-          detail: "OAuth client credentials detected.",
-        }
-      : {
-          available: false,
-          status: "needs_credentials",
-          detail:
-            "Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET (Reddit app: type 'script'). Reddit also requires commercial-use approval for business monitoring.",
-        };
+    const { configured, approved } = redditCredentials();
+    if (!configured) {
+      return {
+        available: false,
+        status: "needs_credentials" as const,
+        detail:
+          "Add Reddit OAuth credentials in Settings → API keys & platform approvals (or set REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET on the server).",
+      };
+    }
+    if (!approved) {
+      return {
+        available: false,
+        status: "needs_approval" as const,
+        detail:
+          "Reddit credentials are saved. Tick “Reddit commercial approval granted” in Settings once Reddit has approved commercial monitoring.",
+      };
+    }
+    return {
+      available: true,
+      status: "connected" as const,
+      detail: "OAuth credentials saved and commercial approval recorded.",
+    };
   },
   async fetch(source: ConnectorSource, limit = 25): Promise<ConnectorOutcome> {
     const creds = redditCredentials();
@@ -127,8 +152,18 @@ export const redditConnector: Connector = {
         items: [],
         sourceStatus: "needs_credentials",
         message:
-          "Reddit credentials are not configured. Add REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET, then sync again.",
-        statusDetail: "Waiting for Reddit OAuth credentials and commercial approval.",
+          "Reddit credentials are not configured. Add them in Settings → API keys & platform approvals, then sync again.",
+        statusDetail: "Waiting for Reddit OAuth credentials.",
+      };
+    }
+    if (!creds.approved) {
+      return {
+        status: "skipped",
+        items: [],
+        sourceStatus: "needs_approval",
+        message:
+          "Reddit credentials are saved but commercial approval has not been recorded. Confirm approval in Settings before collecting.",
+        statusDetail: "Awaiting recorded Reddit approval.",
       };
     }
     const subreddit = parseSubreddit(source);
@@ -191,7 +226,7 @@ export const redditConnector: Connector = {
         try {
           const commentsRes = await redditGet(`/comments/${id}?limit=20&sort=top&raw_json=1`);
           if (!commentsRes.ok) continue;
-          const payload = (await commentsRes.json()) as [RedditListing];
+          const payload = (await commentsRes.json()) as [RedditListing, RedditListing];
           const children = payload?.[1]?.data?.children ?? [];
           const comments: NewComment[] = children
             .filter((c) => c.kind === "t1")

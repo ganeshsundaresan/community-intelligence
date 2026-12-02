@@ -77,6 +77,21 @@ export async function assertSafePublicUrl(raw: string): Promise<URL> {
   return url;
 }
 
+/** Only allow http(s) links into the UI; prevents javascript:/data: URLs from feeds/imports. */
+export function sanitizeHttpUrl(
+  value: string | null | undefined,
+  fallback: string | null = null,
+): string | null {
+  if (!value) return fallback;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "http:" || url.protocol === "https:") return url.toString();
+  } catch {
+    /* invalid URL */
+  }
+  return fallback;
+}
+
 export async function fetchWithTimeout(
   url: string,
   init: RequestInit = {},

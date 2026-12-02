@@ -32,6 +32,7 @@ import type { NewItem } from "./connectors/types";
 import { sha256 } from "./crypto";
 import { enqueueJob } from "./jobs";
 import { answerFromKnowledgeBase, indexDocument, type KnowledgeSource } from "./rag";
+import { sanitizeHttpUrl } from "./urls";
 import { cosine } from "./vector";
 
 export function normaliseQuestion(text: string): string {
@@ -140,7 +141,8 @@ export async function processSource(sourceId: string, limit = 40) {
       return { ok: false, message: outcome.message ?? "Sync failed" };
     }
 
-    const keywords = source.keywords.length ? source.keywords : project.keywords;
+    // Source keywords are an explicit hard filter; empty means "everything in this source".
+    const keywords = source.keywords;
     const filtered = outcome.items.filter((item) => matchesKeywords(item, keywords));
 
     // Duplicate detection: external IDs on this source, content hashes across the project.
@@ -178,7 +180,9 @@ export async function processSource(sourceId: string, limit = 40) {
             projectId: project.id,
             sourceId: source.id,
             externalId: item.externalId,
-            url: item.url,
+            url:
+              sanitizeHttpUrl(item.url, sanitizeHttpUrl(source.url) ?? "https://source.invalid/") ??
+              "https://source.invalid/",
             title: item.title,
             body: item.body,
             author: item.author ?? null,
@@ -548,6 +552,7 @@ export async function processDiscussion(
           projectId: project.id,
           question: q.text,
           discussionContext: `${discussion.title}\n${discussion.body}`,
+          preferExtractive: true,
         });
       } catch (error) {
         console.warn("[pipeline] KB answer failed:", error);
@@ -565,6 +570,8 @@ export async function processDiscussion(
           priority: q.priority,
           aiAnswer: answer?.answer ?? null,
           answerSources: (answer?.sources ?? []) as KnowledgeSource[],
+          answerEngine: answer?.engine ?? null,
+          answerModel: answer?.model ?? null,
           noReliableAnswer: answer ? answer.noReliableAnswer : true,
           clusterId: cluster.id,
           embedding,
@@ -710,7 +717,7 @@ export async function cleanupExpiredData() {
     const cutoff = new Date(Date.now() - org.retentionDays * 24 * 60 * 60 * 1000);
     const deleted = await db.execute(sql`
       DELETE FROM discussions
-      WHERE fetched_at < ${cutoff}
+      WHERE fetched_at < ${cutoff.toISOString()}::timestamptz
         AND project_id IN (SELECT id FROM projects WHERE organisation_id = ${org.id})
       RETURNING id
     `);

@@ -1,26 +1,138 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink-950: #f4efe5;
+  --color-ink-900: #eee7d9;
+  --color-ink-850: #fbf7ee;
+  --color-ink-800: #f7f1e5;
+  --color-ink-700: #e6ddcc;
+  --color-ink-600: #d2c8b6;
+  --color-mist-100: #1c201c;
+  --color-mist-200: #2a302a;
+  --color-mist-300: #3d443c;
+  --color-mist-400: #4d554c;
+  --color-mist-500: #5e665c;
+  --color-mist-600: #7c8379;
+  --color-mist-700: #b3aa98;
+  --color-signal-200: #174839;
+  --color-signal-300: #1e5b49;
+  --color-signal-400: #246b56;
+  --color-signal-500: #1f5c4a;
+  --color-signal-600: #174839;
+  --color-cyan-signal: #a96f22;
+  --color-good: #2f6f46;
+  --color-warn: #a76b1f;
+  --color-bad: #98382f;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f4efe5;
+  --foreground: #1c201c;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1000px 560px at 12% -12%, rgba(31, 92, 74, 0.08), transparent 62%),
+    radial-gradient(760px 440px at 92% 0%, rgba(169, 111, 34, 0.07), transparent 56%),
+    linear-gradient(180deg, #f7f2e8 0%, #f2ecdf 100%);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgba(31, 92, 74, 0.22);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cdc2ae;
+  border-radius: 999px;
+  border: 2px solid #f4efe5;
+}
+
+/* Tailwind's utility borders/tints were authored for a dark surface. On paper,
+   translate the ubiquitous white-alpha utilities to warm ink-alpha. */
+[class*="border-white/"] {
+  border-color: rgba(28, 32, 28, 0.13);
+}
+[class*="bg-white/"] {
+  background-color: rgba(28, 32, 28, 0.035);
+}
+[class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(28, 32, 28, 0.1);
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-[#1c201c]/[0.12] bg-ink-850;
+    min-width: 0;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.75) inset,
+      0 18px 44px -38px rgba(48, 39, 24, 0.55);
+  }
+  .card-hover {
+    @apply transition-colors hover:border-signal-500/35 hover:bg-[#fffdf8];
+  }
+  .label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.16em] text-mist-500;
+  }
+  .input {
+    @apply w-full rounded-lg border border-[#1c201c]/[0.16] bg-[#fffdf8] px-3.5 py-2.5 text-sm text-mist-100 placeholder:text-mist-600 outline-none transition focus:border-signal-500/60 focus:ring-2 focus:ring-signal-500/15;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50 bg-signal-500 text-[#fdfbf5] hover:bg-signal-600;
+    box-shadow: 0 10px 24px -16px rgba(31, 92, 74, 0.8);
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50 border border-[#1c201c]/[0.14] bg-[#fffdf8] text-mist-300 hover:border-signal-500/40 hover:text-mist-100;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50 text-mist-500 hover:bg-[#1c201c]/[0.05] hover:text-mist-100;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] font-medium;
+  }
+  .table-row {
+    @apply border-b border-[#1c201c]/[0.07] transition-colors last:border-0 hover:bg-[#1c201c]/[0.025];
+  }
+}
+
+.grid-fade {
+  background-image:
+    linear-gradient(to right, rgba(28, 32, 28, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 32, 28, 0.055) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 78%);
+}
+
+.text-gradient {
+  background: linear-gradient(100deg, #1c201c 8%, #1f5c4a 55%, #a96f22 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prose-custom p {
+  margin-bottom: 0.75rem;
+}
+.prose-custom p:last-child {
+  margin-bottom: 0;
 }

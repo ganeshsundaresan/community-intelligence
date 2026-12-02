@@ -16,6 +16,7 @@ import { HttpError } from "./http";
 
 export const SESSION_COOKIE = "ci_session";
 export const ORG_COOKIE = "ci_org";
+export const PROJECT_COOKIE = "ci_project";
 const SESSION_DAYS = 30;
 
 export type AuthUser = {
@@ -30,10 +31,16 @@ export async function createSession(userId: string) {
   const db = getDb();
   await db.insert(sessions).values({ userId, tokenHash: hashToken(token), expiresAt });
   const jar = await cookies();
+  const isHttps =
+    (process.env.APP_URL ?? "").startsWith("https://") ||
+    Boolean(process.env.RAILWAY_PUBLIC_DOMAIN);
+  const secure =
+    process.env.COOKIE_SECURE === "true" ||
+    (process.env.COOKIE_SECURE !== "false" && isHttps);
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure,
     path: "/",
     expires: expiresAt,
   });
@@ -47,6 +54,7 @@ export async function destroySession() {
   }
   jar.delete(SESSION_COOKIE);
   jar.delete(ORG_COOKIE);
+  jar.delete(PROJECT_COOKIE);
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -253,15 +261,19 @@ export async function getWorkspace(): Promise<Workspace> {
       industry: p.industry,
       isDemo: p.isDemo,
     })),
-    project: rows.length
-      ? {
-          id: rows[0].id,
-          name: rows[0].name,
-          industry: rows[0].industry,
-          isDemo: rows[0].isDemo,
-          keywords: rows[0].keywords,
-          categories: rows[0].categories,
-        }
-      : null,
+    project: (() => {
+      const cookieProject = jar.get(PROJECT_COOKIE)?.value;
+      const chosen = rows.find((p) => p.id === cookieProject) ?? rows[0];
+      return chosen
+        ? {
+            id: chosen.id,
+            name: chosen.name,
+            industry: chosen.industry,
+            isDemo: chosen.isDemo,
+            keywords: chosen.keywords,
+            categories: chosen.categories,
+          }
+        : null;
+    })(),
   };
 }

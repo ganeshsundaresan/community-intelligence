@@ -1,0 +1,20 @@
+CREATE TABLE "platform_settings" (
+	"id" text PRIMARY KEY DEFAULT 'default' NOT NULL,
+	"ai_provider" text,
+	"ai_base_url" text,
+	"ai_api_key" text,
+	"ai_model" text,
+	"ai_embedding_model" text,
+	"reddit_client_id" text,
+	"reddit_client_secret" text,
+	"reddit_user_agent" text,
+	"reddit_approved" boolean DEFAULT false NOT NULL,
+	"facebook_approved" boolean DEFAULT false NOT NULL,
+	"smtp_host" text,
+	"smtp_port" integer,
+	"smtp_secure" boolean DEFAULT false NOT NULL,
+	"smtp_user" text,
+	"smtp_pass" text,
+	"smtp_from" text,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);

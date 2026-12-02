@@ -1,0 +1,24 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { opportunities } from "@/db/schema";
+import { requireApiUser } from "@/lib/auth";
+import { assertSameOrigin, errorResponse, readJson } from "@/lib/http";
+import { requireOpportunity } from "@/lib/tenant";
+
+const schema = z.object({ status: z.enum(["new", "actioned", "dismissed"]) });
+
+export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
+  try {
+    assertSameOrigin(request);
+    const user = await requireApiUser();
+    const { id } = await ctx.params;
+    await requireOpportunity(id, user.id);
+    const input = schema.parse(await readJson<unknown>(request));
+    await getDb().update(opportunities).set({ status: input.status }).where(eq(opportunities.id, id));
+    return Response.json({ ok: true });
+  } catch (error) {
+    if (error instanceof z.ZodError) return Response.json({ error: "Invalid status" }, { status: 400 });
+    return errorResponse(error);
+  }
+}

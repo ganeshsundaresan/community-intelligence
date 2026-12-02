@@ -31,10 +31,17 @@ export function chunkText(
       current = "";
       let start = 0;
       while (start < paragraph.length) {
-        const end = Math.min(start + size, paragraph.length);
+        let end = Math.min(start + size, paragraph.length);
+        if (end < paragraph.length) {
+          const space = paragraph.lastIndexOf(" ", end);
+          if (space > start + Math.floor(size * 0.6)) end = space;
+        }
         chunks.push(paragraph.slice(start, end).trim());
         if (end === paragraph.length) break;
-        start = Math.max(end - overlap, start + 1);
+        let next = Math.max(end - overlap, start + 1);
+        const nextSpace = paragraph.indexOf(" ", next);
+        if (nextSpace !== -1 && nextSpace < end) next = nextSpace + 1;
+        start = next;
       }
       continue;
     }

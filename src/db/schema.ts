@@ -345,6 +345,8 @@ export const questions = pgTable(
       .$type<{ documentId: string; title: string; url?: string; snippet: string; score: number }[]>()
       .notNull()
       .default([]),
+    answerEngine: text("answer_engine"),
+    answerModel: text("answer_model"),
     noReliableAnswer: boolean("no_reliable_answer").notNull().default(false),
     clusterId: uuid("cluster_id").references(() => questionClusters.id, {
       onDelete: "set null",
@@ -618,3 +620,30 @@ export const jobs = pgTable(
     index("jobs_dedupe_idx").on(t.type, t.status),
   ],
 );
+
+/**
+ * Deployment-level integration credentials, edited in Settings.
+ * Secrets are AES-GCM encrypted before they reach this table. This is for a
+ * single-business deployment; per-organisation keys would be the next step for
+ * a large multi-tenant SaaS.
+ */
+export const platformSettings = pgTable("platform_settings", {
+  id: text("id").primaryKey().default("default"),
+  aiProvider: text("ai_provider"),
+  aiBaseUrl: text("ai_base_url"),
+  aiApiKey: text("ai_api_key"),
+  aiModel: text("ai_model"),
+  aiEmbeddingModel: text("ai_embedding_model"),
+  redditClientId: text("reddit_client_id"),
+  redditClientSecret: text("reddit_client_secret"),
+  redditUserAgent: text("reddit_user_agent"),
+  redditApproved: boolean("reddit_approved").notNull().default(false),
+  facebookApproved: boolean("facebook_approved").notNull().default(false),
+  smtpHost: text("smtp_host"),
+  smtpPort: integer("smtp_port"),
+  smtpSecure: boolean("smtp_secure").notNull().default(false),
+  smtpUser: text("smtp_user"),
+  smtpPass: text("smtp_pass"),
+  smtpFrom: text("smtp_from"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

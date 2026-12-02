@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { aiConfigured, aiEngineName, aiModelName, chatJson } from "./ai";
+import { aiConfigured, aiModelName, chatJson } from "./ai";
 
 export const SOLAR_CATEGORIES = [
   "Solar panels",
@@ -22,34 +22,92 @@ export const SOLAR_CATEGORIES = [
   "Customer complaints",
 ];
 
+const asString = (value: unknown, fallback = "", max = 600): string =>
+  typeof value === "string" ? value.trim().slice(0, max) : fallback;
+
+const asStringArray = (value: unknown, max = 8): string[] => {
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,;]/)
+      : [];
+  return raw
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .map((v) => v.trim().slice(0, 120))
+    .slice(0, max);
+};
+
+const asNumber = (value: unknown, fallback = 0): number => {
+  const n = typeof value === "number" ? value : Number.parseFloat(String(value ?? ""));
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const lowerEnum = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
+    z.enum(values),
+  );
+
+const clamp01 = (value: unknown): number => {
+  let n = asNumber(value, 0);
+  if (n > 1) n = n / 100;
+  return Math.max(0, Math.min(1, n));
+};
+
+const questionItemSchema = z.object({
+  text: z.preprocess((v) => asString(v, "", 500), z.string().min(8).max(500)),
+  category: z.preprocess((v) => asString(v, "", 120), z.string().max(120)),
+  priority: lowerEnum(["high", "medium", "low"] as const),
+});
+
 export const analysisSchema = z.object({
-  category: z.string().min(1).max(120),
-  topics: z.array(z.string().min(1).max(80)).max(6).default([]),
-  sentiment: z.enum(["positive", "neutral", "negative", "mixed"]),
-  sentimentScore: z.number().min(-1).max(1),
-  urgency: z.enum(["high", "medium", "low"]),
-  relevance: z.number().min(0).max(1),
-  purchaseIntent: z.number().min(0).max(1),
-  summary: z.string().max(600),
-  isQuestion: z.boolean(),
-  questions: z
-    .array(
-      z.object({
-        text: z.string().min(8).max(500),
-        category: z.string().max(120),
-        priority: z.enum(["high", "medium", "low"]),
-      }),
-    )
-    .max(5)
-    .default([]),
-  problem: z.string().max(400).nullable().default(null),
-  products: z.array(z.string().max(120)).max(8).default([]),
-  brands: z.array(z.string().max(120)).max(8).default([]),
-  competitors: z.array(z.string().max(120)).max(8).default([]),
-  opportunityLevel: z.enum(["high", "medium", "low"]),
-  opportunityScore: z.number().int().min(0).max(100),
-  opportunityReasons: z.array(z.string().max(200)).max(5).default([]),
-  recommendedAction: z.string().max(400),
+  category: z.preprocess(
+    (v) => asString(v, "General", 120) || "General",
+    z.string().min(1).max(120),
+  ),
+  topics: z.preprocess((v) => asStringArray(v, 6), z.array(z.string().min(1).max(80)).max(6)),
+  sentiment: lowerEnum(["positive", "neutral", "negative", "mixed"] as const),
+  sentimentScore: z.preprocess(
+    (v) => Math.max(-1, Math.min(1, asNumber(v, 0))),
+    z.number().min(-1).max(1),
+  ),
+  urgency: lowerEnum(["high", "medium", "low"] as const),
+  relevance: z.preprocess(clamp01, z.number().min(0).max(1)),
+  purchaseIntent: z.preprocess(clamp01, z.number().min(0).max(1)),
+  summary: z.preprocess((v) => asString(v, "", 600), z.string().max(600)),
+  isQuestion: z.preprocess((v) => {
+    if (typeof v === "boolean") return v;
+    if (typeof v === "string") return ["true", "yes", "1"].includes(v.trim().toLowerCase());
+    return false;
+  }, z.boolean()),
+  questions: z.preprocess(
+    (v) =>
+      (Array.isArray(v) ? v : [])
+        .filter(
+          (item): item is Record<string, unknown> =>
+            !!item && typeof item === "object" && typeof (item as Record<string, unknown>).text === "string",
+        )
+        .slice(0, 5),
+    z.array(questionItemSchema).max(5),
+  ),
+  problem: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 400) : null),
+    z.string().max(400).nullable(),
+  ),
+  products: z.preprocess((v) => asStringArray(v), z.array(z.string().max(120)).max(8)),
+  brands: z.preprocess((v) => asStringArray(v), z.array(z.string().max(120)).max(8)),
+  competitors: z.preprocess((v) => asStringArray(v), z.array(z.string().max(120)).max(8)),
+  opportunityLevel: lowerEnum(["high", "medium", "low"] as const),
+  opportunityScore: z.preprocess((v) => {
+    let n = asNumber(v, 0);
+    if (n > 0 && n <= 1) n = n * 100;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }, z.number().int().min(0).max(100)),
+  opportunityReasons: z.preprocess(
+    (v) => asStringArray(v, 5),
+    z.array(z.string().max(200)).max(5),
+  ),
+  recommendedAction: z.preprocess((v) => asString(v, "", 400), z.string().max(400)),
 });
 
 export type AnalysisResult = z.infer<typeof analysisSchema>;
@@ -135,11 +193,11 @@ export function extractQuestionSentences(text: string, limit = 4): string[] {
 }
 
 function inferCategory(text: string, categories: string[]): string {
+  if (categories.length === 0) return "General";
   const lower = text.toLowerCase();
-  const available = categories.length ? categories : SOLAR_CATEGORIES;
-  let best = available[0] ?? "General";
+  let best = categories[0];
   let bestScore = 0;
-  for (const category of available) {
+  for (const category of categories) {
     const rules = CATEGORY_RULES[category] ?? category.toLowerCase().split(/\s+/);
     let score = 0;
     for (const rule of rules) {
@@ -271,7 +329,8 @@ You read one public discussion (and, when present, its parent context) and retur
 Rules:
 - Base every field only on the supplied text. Never invent facts, prices, specifications or identities.
 - Do not infer personal or sensitive characteristics (health, finances, ethnicity, politics, sexuality, location beyond what is written).
-- "category" MUST be one of the supplied categories.
+- "category" MUST be one of the supplied categories. If the supplied list is empty, choose a short, specific category that fits the content.
+- "topics" should be short, content-derived labels (not generic filler).
 - "opportunityScore" 0-100 measures business value: clear purchase intent, request for recommendations/quotes, urgent pain, or a question the business can credibly answer. Explain the score in "opportunityReasons".
 - "relevance" and "purchaseIntent" are 0-1.
 - "questions" only contains questions actually asked in the text (verbatim or lightly cleaned). Do not fabricate questions.
@@ -310,11 +369,13 @@ export async function analyseDiscussion(input: AnalysisInput): Promise<AnalyseOu
       temperature: 0.1,
       maxTokens: 1400,
     });
-    // Guard against invented competitors / categories.
-    const allowed = input.categories.length ? input.categories : SOLAR_CATEGORIES;
-    if (!allowed.includes(result.category)) {
+    // Guard against invented competitors; only enforce categories when the
+    // workspace has defined its own taxonomy.
+    const allowed = input.categories;
+    if (allowed.length > 0 && !allowed.includes(result.category)) {
       result.category = heuristic.category;
     }
+    if (!result.category?.trim()) result.category = "General";
     result.competitors = result.competitors.filter((c) =>
       input.competitors.some((x) => x.toLowerCase() === c.toLowerCase()),
     );

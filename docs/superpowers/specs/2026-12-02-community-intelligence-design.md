@@ -50,10 +50,11 @@ First vertical: UK solar and battery storage. The architecture is vertical-agnos
   process and a protected `/api/jobs/tick` cron endpoint. This is a deliberate equivalent of
   BullMQ — one less service, transactional with the data, easy to test. Redis can be added
   later without changing job semantics.
-- AI: OpenAI-compatible Chat Completions + Embeddings, configurable base URL/model via env,
-  zod-validated structured JSON. When no API key is configured, a deterministic heuristic
-  analyser and local hash embedding keep the product functional; every AI output records the
-  engine used (`openai` or `heuristic`) and the UI labels it.
+- AI: OpenAI, xAI Grok, Google Gemini, Ollama free weights, or OpenRouter — all through the
+  OpenAI-compatible chat/embeddings shape, configurable via environment, with zod-validated
+  structured JSON. When no provider is configured, a deterministic heuristic analyser and local
+  hash embeddings keep the product functional; every AI output records the engine used and the
+  UI labels it.
 - Documents: `unpdf` (PDF), `mammoth` (DOCX), `cheerio` (HTML), stored on disk in dev and
   S3-compatible storage via env in production (S3 adapter included).
 - PDF reports: `pdf-lib`. Email: SMTP via `nodemailer` when configured, otherwise in-app only.
