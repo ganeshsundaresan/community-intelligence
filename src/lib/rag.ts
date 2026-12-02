@@ -1,0 +1,233 @@
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { knowledgeChunks, knowledgeDocuments } from "@/db/schema";
+import { aiConfigured, aiEngineName, aiModelName, chatJson, embedText, embedTexts } from "./ai";
+import { chunkText } from "./chunk";
+import { toVectorLiteral } from "./vector";
+
+export type KnowledgeSource = {
+  documentId: string;
+  title: string;
+  url?: string;
+  snippet: string;
+  score: number;
+};
+
+const MIN_SCORE = Number(process.env.RAG_MIN_SCORE ?? 0.15);
+
+export async function indexDocument(documentId: string): Promise<number> {
+  const db = getDb();
+  const docs = await db
+    .select()
+    .from(knowledgeDocuments)
+    .where(eq(knowledgeDocuments.id, documentId))
+    .limit(1);
+  const doc = docs[0];
+  if (!doc) throw new Error("Document not found");
+
+  await db.update(knowledgeDocuments).set({ status: "processing", updatedAt: new Date() }).where(eq(knowledgeDocuments.id, doc.id));
+  try {
+    const chunks = chunkText(doc.content);
+    if (chunks.length === 0) throw new Error("No extractable text found in this document");
+    const embeddings = await embedTexts(chunks.map((c) => `${doc.title}\n${c.content}`));
+    await db.delete(knowledgeChunks).where(eq(knowledgeChunks.documentId, doc.id));
+    const rows = chunks.map((chunk, i) => ({
+      projectId: doc.projectId,
+      documentId: doc.id,
+      chunkIndex: chunk.index,
+      content: chunk.content,
+      tokenCount: chunk.tokenCount,
+      embedding: embeddings[i],
+    }));
+    for (let i = 0; i < rows.length; i += 50) {
+      await db.insert(knowledgeChunks).values(rows.slice(i, i + 50));
+    }
+    await db
+      .update(knowledgeDocuments)
+      .set({ status: "ready", error: null, updatedAt: new Date() })
+      .where(eq(knowledgeDocuments.id, doc.id));
+    return rows.length;
+  } catch (error) {
+    await db
+      .update(knowledgeDocuments)
+      .set({
+        status: "error",
+        error: error instanceof Error ? error.message.slice(0, 500) : "Indexing failed",
+        updatedAt: new Date(),
+      })
+      .where(eq(knowledgeDocuments.id, doc.id));
+    throw error;
+  }
+}
+
+export async function semanticSearch(
+  projectId: string,
+  query: string,
+  limit = 5,
+): Promise<KnowledgeSource[]> {
+  if (!query.trim()) return [];
+  const db = getDb();
+  const embedding = await embedText(query);
+  const literal = toVectorLiteral(embedding);
+  const rows = await db.execute(sql`
+    SELECT kc.content,
+           kc.document_id AS "documentId",
+           kd.title,
+           kd.url,
+           1 - (kc.embedding <=> ${literal}::vector) AS score
+    FROM knowledge_chunks kc
+    JOIN knowledge_documents kd ON kd.id = kc.document_id
+    WHERE kc.project_id = ${projectId}
+      AND kc.embedding IS NOT NULL
+      AND kd.status = 'ready'
+    ORDER BY kc.embedding <=> ${literal}::vector
+    LIMIT ${limit}
+  `);
+  const list = (rows as unknown as {
+    content: string;
+    documentId: string;
+    title: string;
+    url: string | null;
+    score: number;
+  }[]).map((r) => ({
+    documentId: r.documentId,
+    title: r.title,
+    url: r.url ?? undefined,
+    snippet: r.content.slice(0, 600),
+    score: Number(r.score),
+  }));
+  return list.filter((r) => r.score >= MIN_SCORE);
+}
+
+const answerSchema = z.object({
+  answerable: z.boolean(),
+  answer: z.string().max(2500),
+  citedTitles: z.array(z.string()).max(5).default([]),
+});
+
+export type AnswerOutcome = {
+  answer: string | null;
+  sources: KnowledgeSource[];
+  noReliableAnswer: boolean;
+  engine: "openai" | "heuristic";
+  model: string;
+  note?: string;
+};
+
+const STYLE_GUIDE: Record<string, string> = {
+  helpful:
+    "Friendly, plain-English, genuinely useful. Lead with the answer, then the practical detail. No sales pitch.",
+  technical:
+    "Precise and technical, suitable for an enthusiast. Explain mechanisms and caveats; define jargon.",
+  short: "2–4 sentences. Direct answer plus one useful caveat or next step.",
+  detailed:
+    "Thorough answer with structure (short paragraphs or bullets), caveats, and a link to the source.",
+  professional:
+    "Calm, professional business voice. No hype, no pressure. Offer help only if directly relevant.",
+};
+
+export const RESPONSE_STYLES = Object.keys(STYLE_GUIDE);
+
+/**
+ * Answer a customer question strictly from the project's knowledge base.
+ * Returns noReliableAnswer when retrieval is weak; never invents content.
+ */
+export async function answerFromKnowledgeBase(args: {
+  projectId: string;
+  question: string;
+  style?: string;
+  discussionContext?: string;
+}): Promise<AnswerOutcome> {
+  const sources = await semanticSearch(args.projectId, args.question, 5);
+  const style = args.style && STYLE_GUIDE[args.style] ? args.style : "helpful";
+
+  if (sources.length === 0) {
+    return {
+      answer: null,
+      sources: [],
+      noReliableAnswer: true,
+      engine: aiEngineName(),
+      model: aiModelName(),
+      note: "No knowledge-base article matched this question closely enough. Add or connect relevant content, or answer manually.",
+    };
+  }
+
+  if (aiConfigured()) {
+    try {
+      const context = sources
+        .map(
+          (s, i) =>
+            `[${i + 1}] ${s.title}${s.url ? ` (${s.url})` : ""}\n${s.snippet}`,
+        )
+        .join("\n\n");
+      const result = await chatJson({
+        system: `You write draft replies for a business responding in an online community.
+Use ONLY the supplied knowledge-base extracts. If they do not answer the question, set answerable=false.
+Never invent prices, specifications, warranties, lead times or policies.
+Never pretend to be a customer. No fake testimonials. No aggressive sales language.
+Return JSON: {"answerable":true,"answer":"","citedTitles":[""]}.
+Style: ${STYLE_GUIDE[style]}`,
+        user: JSON.stringify({
+          question: args.question,
+          discussionContext: args.discussionContext?.slice(0, 2000) ?? null,
+          knowledgeBase: context,
+        }),
+        schema: answerSchema,
+        temperature: 0.3,
+        maxTokens: 900,
+      });
+      if (!result.answerable || !result.answer.trim()) {
+        return {
+          answer: null,
+          sources,
+          noReliableAnswer: true,
+          engine: "openai",
+          model: aiModelName(),
+          note: "The knowledge base did not contain a reliable answer. Add the missing information before replying.",
+        };
+      }
+      const cited = sources.filter((s) =>
+        result.citedTitles.some((t) => t.toLowerCase() === s.title.toLowerCase()),
+      );
+      return {
+        answer: result.answer.trim(),
+        sources: cited.length ? cited : sources.slice(0, 2),
+        noReliableAnswer: false,
+        engine: "openai",
+        model: aiModelName(),
+      };
+    } catch (error) {
+      console.warn("[rag] LLM answer failed, using extractive fallback:", error);
+    }
+  }
+
+  // Extractive fallback: quote the best matching passage rather than inventing.
+  const best = sources[0];
+  const quote = best.snippet.replace(/\s+/g, " ").slice(0, 550);
+  const answer = `${quote}${best.snippet.length > 550 ? "…" : ""}\n\nSource: ${best.title}${best.url ? ` — ${best.url}` : ""}`;
+  return {
+    answer,
+    sources: sources.slice(0, 2),
+    noReliableAnswer: false,
+    engine: "heuristic",
+    model: "extractive-fallback-v1",
+    note: "Generated by the offline extractive fallback (no AI key configured). Review before sending.",
+  };
+}
+
+export async function knowledgeStats(projectId: string) {
+  const db = getDb();
+  const rows = await db
+    .select({
+      documents: sql<number>`count(distinct ${knowledgeDocuments.id})`,
+      chunks: sql<number>`count(${knowledgeChunks.id})`,
+    })
+    .from(knowledgeDocuments)
+    .leftJoin(knowledgeChunks, eq(knowledgeChunks.documentId, knowledgeDocuments.id))
+    .where(eq(knowledgeDocuments.projectId, projectId));
+  return {
+    documents: Number(rows[0]?.documents ?? 0),
+    chunks: Number(rows[0]?.chunks ?? 0),
+  };
+}
