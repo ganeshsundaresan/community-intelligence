@@ -2,6 +2,7 @@ import { AlertTriangle, Clock, RefreshCw, ShieldCheck, Trash2 } from "lucide-rea
 import Link from "next/link";
 import { ActionButton } from "@/components/actions";
 import { ImportForm, SourceForm } from "@/components/forms";
+import { RefreshButton } from "@/components/refresh";
 import { Badge, Card, PageHeader, SourceIcon, StatusDot } from "@/components/ui";
 import { getDb } from "@/db";
 import { sources } from "@/db/schema";
@@ -40,15 +41,14 @@ export default async function CommunitiesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Collection"
-        title="Community sources"
-        description="Every source is an authorised integration with an honest health status. If a platform requires credentials or approval, it says so instead of pretending to collect."
+        title="Sources"
         actions={
           <>
             <Badge tone="good">{rows.filter((s) => s.status === "connected").length} connected</Badge>
             <Badge tone={rows.some((s) => s.status === "error") ? "bad" : "neutral"}>
               {rows.filter((s) => s.status === "error").length} errors
             </Badge>
+            <RefreshButton projectId={project.id} />
           </>
         }
       />

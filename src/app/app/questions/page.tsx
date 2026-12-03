@@ -9,6 +9,7 @@ import {
   PriorityBadge,
   SourceIcon,
 } from "@/components/ui";
+import { RefreshButton } from "@/components/refresh";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 import { questionList } from "@/lib/queries";
@@ -33,14 +34,13 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Voice of customer"
         title="Customer questions"
-        description="Real questions asked in monitored communities, clustered so repeats surface. Answers are drafted only from your knowledge base and always show their sources."
         actions={
           <>
             <Badge tone="violet">{items.length} shown</Badge>
             <Badge tone={high > 0 ? "bad" : "neutral"}>{high} high priority</Badge>
             <Badge tone={unanswered > 0 ? "warn" : "good"}>{unanswered} need knowledge</Badge>
+            <RefreshButton projectId={project.id} />
           </>
         }
       />

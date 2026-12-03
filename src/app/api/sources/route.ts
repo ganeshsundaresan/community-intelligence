@@ -16,7 +16,7 @@ const schema = z.object({
   url: z.string().trim().max(2000).optional().default(""),
   config: z.record(z.string(), z.unknown()).optional().default({}),
   keywords: z.array(z.string().trim().max(80)).max(30).optional().default([]),
-  frequencyMinutes: z.number().int().min(15).max(10080).optional().default(60),
+  frequencyMinutes: z.number().int().min(1).max(10080).optional().default(1),
 });
 
 export async function GET(request: Request) {

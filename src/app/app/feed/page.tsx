@@ -2,6 +2,7 @@ import { ArrowUpRight, Filter, Radio, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { DemoSeedButton } from "@/components/actions";
 import { ScoreRing } from "@/components/charts";
+import { RefreshButton } from "@/components/refresh";
 import {
   AiEngineBadge,
   Badge,
@@ -42,13 +43,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Monitoring feed"
-        title="Live discussion feed"
-        description="Everything collected from your connected sources, de-duplicated and analysed. Open a thread to engage on the original platform — this product never posts for you."
+        title="Live feed"
         actions={
-          <Badge tone="violet">
-            <Radio className="h-3 w-3" /> {items.length} recent items
-          </Badge>
+          <>
+            <Badge tone="violet">
+              <Radio className="h-3 w-3" /> {items.length} threads
+            </Badge>
+            <RefreshButton projectId={project.id} />
+          </>
         }
       />
 
