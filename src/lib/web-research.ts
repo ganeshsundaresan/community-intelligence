@@ -142,6 +142,42 @@ function matchedTokens(haystack: string, tokens: string[]): number {
   return tokens.reduce((count, token) => count + (text.includes(token) ? 1 : 0), 0);
 }
 
+/**
+ * Pick the part of a page that best matches the question instead of always
+ * sending the intro. This is what lets a brand list or a pricing paragraph
+ * reach the model even when it appears halfway down the page.
+ */
+export function bestPassage(text: string, tokens: string[], maxLength = 1400): string {
+  const parts = text
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length === 0) return text.slice(0, maxLength);
+
+  let bestIndex = 0;
+  let bestScore = -1;
+  parts.forEach((part, index) => {
+    const score = matchedTokens(part, tokens);
+    if (score > bestScore) {
+      bestScore = score;
+      bestIndex = index;
+    }
+  });
+
+  const window = parts.slice(bestIndex).join("\n\n");
+  let result = window.length > 0 ? window : text;
+  if (result.length > maxLength) {
+    const cut = result.slice(0, maxLength);
+    const end = Math.max(
+      cut.lastIndexOf(". "),
+      cut.lastIndexOf("! "),
+      cut.lastIndexOf("? "),
+    );
+    result = end > maxLength * 0.6 ? cut.slice(0, end + 1) : cut;
+  }
+  return result;
+}
+
 function dedupeResults(results: SearchResult[]): SearchResult[] {
   const seen = new Set<string>();
   const out: SearchResult[] = [];
@@ -232,7 +268,7 @@ export async function researchQuestion(args: {
     documentId: `web:${sha256(page.url).slice(0, 24)}`,
     title: page.title,
     url: page.url,
-    snippet: page.text.slice(0, 1200),
+    snippet: bestPassage(page.text, tokens),
     score: Number((0.65 - index * 0.04).toFixed(3)),
   }));
 
@@ -251,7 +287,7 @@ export async function researchQuestion(args: {
           documentId: `web:${sha256(result.url).slice(0, 24)}`,
           title: result.title,
           url: result.url,
-          snippet: result.snippet.slice(0, 900),
+          snippet: bestPassage(result.snippet, tokens, 900),
           score: Number((0.55 - index * 0.04).toFixed(3)),
         });
       });
