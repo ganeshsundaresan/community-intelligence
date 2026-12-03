@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { ActionButton } from "@/components/actions";
 import { KnowledgeForm } from "@/components/forms-kb";
 import { Badge, Card, PageHeader } from "@/components/ui";
+import { SectionTabs, SOURCE_TABS } from "@/components/section-tabs";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 
@@ -48,6 +49,8 @@ export default async function KnowledgePage() {
           </>
         }
       />
+
+      <SectionTabs tabs={SOURCE_TABS} />
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-3 xl:col-span-2">

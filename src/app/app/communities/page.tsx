@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionButton } from "@/components/actions";
 import { ImportForm, SourceForm } from "@/components/forms";
 import { RefreshButton } from "@/components/refresh";
+import { SectionTabs, SOURCE_TABS } from "@/components/section-tabs";
 import { Badge, Card, PageHeader, SourceIcon, StatusDot } from "@/components/ui";
 import { getDb } from "@/db";
 import { sources } from "@/db/schema";
@@ -52,6 +53,8 @@ export default async function CommunitiesPage() {
           </>
         }
       />
+
+      <SectionTabs tabs={SOURCE_TABS} />
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-3 xl:col-span-2">
