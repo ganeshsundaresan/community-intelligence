@@ -88,10 +88,7 @@ export function AppShell({
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-5 pt-5 pb-4">
-        <Link href="/app" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-signal-500 shadow-[0_8px_24px_-8px_rgba(139,92,246,0.9)]">
-            <Sparkles className="h-4 w-4 text-white" />
-          </span>
+        <Link href="/app" className="flex items-center" onClick={() => setOpen(false)}>
           <span className="font-display text-[15px] tracking-tight text-mist-100">
             Community <span className="text-signal-500">Intel</span>
           </span>
