@@ -18,7 +18,6 @@ const KNOWN_BRANDS = [
   "GivEnergy",
   "SolarEdge",
   "Fox ESS",
-  "FoxESS",
   "Sunsynk",
   "Solax",
   "Growatt",
@@ -59,6 +58,9 @@ const STOPWORDS = new Set(
     "systems", "home", "house", "energy", "power", "electricity", "export", "import", "tariff",
     "uk", "england", "scotland", "wales", "ireland", "mcs", "seg", "dno", "kw", "kwh", "kwp",
     "recc", "ofgem", "government", "citizens", "advice", "trustmark",
+    "bess", "ess", "vat", "roi", "nem", "nem3", "nema", "nec", "nsw", "ipp", "macse",
+    "pw3", "eq5000", "discover", "shinephone", "baaja", "lcoe", "soc", "dod", "ems",
+    "vpp", "der", "capex", "opex",
     "app", "app.", "reddit", "edit", "update", "question", "help", "thanks", "thank", "hello",
     "hi", "hey", "people", "someone", "anybody", "everyone", "opinions", "thoughts", "advice",
     "warranty", "warranties", "brand", "brands", "company", "companies", "model", "models",
@@ -100,12 +102,21 @@ function extractNames(text: string): string[] {
   return [...names];
 }
 
+const CANONICAL: Record<string, string> = {
+  foxess: "Fox ESS",
+  "fox ess": "Fox ESS",
+  "tesla powerwall": "Powerwall",
+};
+
 function eligible(name: string, excluded: Set<string>): boolean {
   const trimmed = name.trim().replace(/[.,;:!?)]+$/, "");
   if (trimmed.length < 3 || trimmed.length > 40) return false;
   const lower = trimmed.toLowerCase();
   if (STOPWORDS.has(lower)) return false;
   if (excluded.has(lower)) return false;
+  // Acronyms, regulation codes and model numbers are not brands.
+  if (/\d/.test(trimmed)) return false;
+  if (trimmed === trimmed.toUpperCase() && trimmed.length <= 8) return false;
   if (/^(the|my|our|your|this|that|any|all)$/i.test(trimmed)) return false;
   return true;
 }
@@ -151,7 +162,8 @@ export async function discoverCompetitors(projectId: string): Promise<{ created:
     const text = `${discussion.title}\n${discussion.body}`;
     for (const rawName of extractNames(text)) {
       if (!eligible(rawName, excluded)) continue;
-      const name = rawName.trim().replace(/[.,;:!?)]+$/, "");
+      const clean = rawName.trim().replace(/[.,;:!?)]+$/, "");
+      const name = CANONICAL[clean.toLowerCase()] ?? clean;
       const key = name.toLowerCase();
       if (excluded.has(key)) continue;
       const candidate = found.get(key) ?? { name, hits: [] };
