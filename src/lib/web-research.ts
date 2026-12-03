@@ -132,7 +132,7 @@ export function relevanceTokens(value: string): string[] {
       value
         .toLowerCase()
         .split(/[^a-z0-9]+/)
-        .filter((word) => word.length >= 4 && !/^\d{4}$/.test(word) && !STOPWORDS.has(word)),
+        .filter((word) => word.length >= 3 && !/^\d{4}$/.test(word) && !STOPWORDS.has(word)),
     ),
   ];
 }
@@ -185,14 +185,22 @@ export async function researchQuestion(args: {
   // context (and excluded from relevance scoring) rather than appended to
   // the search query.
   const industryTokens = new Set(relevanceTokens(industry));
-  const questionTokens = relevanceTokens(question).filter((token) => !industryTokens.has(token));
-  const tokens = questionTokens.length > 0 ? questionTokens : relevanceTokens(question);
+  const queryTokens = relevanceTokens(question);
+  const questionTokens = queryTokens.filter((token) => !industryTokens.has(token));
+  const tokens = questionTokens.length > 0 ? questionTokens : queryTokens;
   const requiredMatches = tokens.length >= 2 ? 2 : 1;
 
-  const query = `${question}${tokens.length < 2 && industry ? ` ${industry}` : ""}`
-    .trim()
+  // Search engines do better with a keyword query than a full question.
+  const searchTokens = queryTokens.length > 0 ? queryTokens : relevanceTokens(question);
+  const query = (
+    searchTokens.length >= 2
+      ? searchTokens
+      : [...searchTokens, ...industryTokens]
+  )
+    .slice(0, 10)
+    .join(" ")
     .slice(0, 240);
-  const results = await searchWeb(query);
+  const results = await searchWeb(query || question.slice(0, 240));
   if (results.length === 0) return { query, sources: [] };
 
   const pages = await Promise.all(
