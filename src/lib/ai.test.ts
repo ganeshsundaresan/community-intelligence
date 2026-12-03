@@ -1,5 +1,32 @@
-import { describe, expect, it } from "vitest";
-import { extractJson, fitDimensions } from "./ai";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { aiConfig, extractJson, fitDimensions } from "./ai";
+
+describe("ai config fallbacks", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("uses the provider default when AI_BASE_URL is an empty string", () => {
+    vi.stubEnv("AI_PROVIDER", "gemini");
+    vi.stubEnv("AI_BASE_URL", "");
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("AI_MODEL", "");
+    vi.stubEnv("AI_EMBEDDING_MODEL", "");
+
+    const config = aiConfig();
+    expect(config.baseUrl).toBe("https://generativelanguage.googleapis.com/v1beta/openai");
+    expect(config.chatModel).toBe("gemini-2.5-flash");
+    expect(config.embeddingModel).toBe("text-embedding-004");
+  });
+
+  it("keeps an explicit base URL", () => {
+    vi.stubEnv("AI_PROVIDER", "compatible");
+    vi.stubEnv("AI_BASE_URL", "http://127.0.0.1:11434/v1");
+    vi.stubEnv("AI_API_KEY", "test-key");
+
+    expect(aiConfig().baseUrl).toBe("http://127.0.0.1:11434/v1");
+  });
+});
 
 describe("extractJson", () => {
   it("parses plain JSON", () => {

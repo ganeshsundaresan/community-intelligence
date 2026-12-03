@@ -28,7 +28,7 @@ const DEFAULT_BASE_URL: Record<Provider, string> = {
   openai: "https://api.openai.com/v1",
   xai: "https://api.x.ai/v1",
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
-  ollama: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434/v1",
+  ollama: process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434/v1",
   openrouter: "https://openrouter.ai/api/v1",
   compatible: "https://api.openai.com/v1",
 };
@@ -45,32 +45,34 @@ const DEFAULT_MODEL: Record<Provider, string> = {
 function resolvedAi() {
   const overrides = getIntegrations().ai;
   const provider = resolveProvider(overrides.provider);
+  // Empty strings are common in env files and Settings; treat them as unset.
+  // Using ?? here would turn AI_BASE_URL="" into a relative "/embeddings" URL.
   const baseUrl = (
-    overrides.baseUrl ??
-    process.env.AI_BASE_URL ??
+    overrides.baseUrl ||
+    process.env.AI_BASE_URL ||
     DEFAULT_BASE_URL[provider]
   ).replace(/\/$/, "");
   const key =
-    overrides.apiKey ??
-    process.env.AI_API_KEY ??
-    process.env.OPENAI_API_KEY ??
-    process.env.XAI_API_KEY ??
-    process.env.GEMINI_API_KEY ??
-    process.env.GOOGLE_API_KEY ??
-    process.env.OPENROUTER_API_KEY ??
+    overrides.apiKey ||
+    process.env.AI_API_KEY ||
+    process.env.OPENAI_API_KEY ||
+    process.env.XAI_API_KEY ||
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.OPENROUTER_API_KEY ||
     (provider === "ollama" ? "ollama" : "");
   const chatModel =
-    overrides.model ?? process.env.AI_MODEL ?? DEFAULT_MODEL[provider];
+    overrides.model || process.env.AI_MODEL || DEFAULT_MODEL[provider];
   const embeddingModel =
-    overrides.embeddingModel ??
-    process.env.AI_EMBEDDING_MODEL ??
+    overrides.embeddingModel ||
+    process.env.AI_EMBEDDING_MODEL ||
     (provider === "ollama"
       ? "nomic-embed-text"
       : provider === "gemini"
         ? "text-embedding-004"
         : "text-embedding-3-small");
   const timeoutMs = Number(
-    process.env.AI_TIMEOUT_MS ?? (provider === "ollama" ? 180_000 : 60_000),
+    process.env.AI_TIMEOUT_MS || (provider === "ollama" ? 180_000 : 60_000),
   );
   const configured = provider === "ollama" ? true : key.length > 0;
   return { provider, baseUrl, key, chatModel, embeddingModel, timeoutMs, configured };
