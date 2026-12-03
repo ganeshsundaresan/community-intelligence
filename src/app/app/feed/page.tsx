@@ -16,12 +16,19 @@ import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 import { feedData } from "@/lib/queries";
 import { getDb } from "@/db";
-import { sources } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { competitors, sources } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
-type Params = { sentiment?: string; minScore?: string; sourceId?: string; q?: string; highlight?: string };
+type Params = {
+  sentiment?: string;
+  minScore?: string;
+  sourceId?: string;
+  competitor?: string;
+  q?: string;
+  highlight?: string;
+};
 
 export default async function FeedPage({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -32,11 +39,21 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     .from(sources)
     .where(eq(sources.projectId, project.id));
 
+  const competitor = params.competitor
+    ? (
+        await getDb()
+          .select({ id: competitors.id, name: competitors.name })
+          .from(competitors)
+          .where(and(eq(competitors.id, params.competitor), eq(competitors.projectId, project.id)))
+          .limit(1)
+      )[0]
+    : null;
   const minScore = params.minScore ? Number(params.minScore) : undefined;
   const items = await feedData(project.id, {
     sentiment: params.sentiment,
     minScore: Number.isFinite(minScore) ? minScore : undefined,
     sourceId: params.sourceId,
+    competitorId: competitor?.id,
     search: params.q,
   });
 
@@ -49,6 +66,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             <Badge tone="violet">
               <Radio className="h-3 w-3" /> {items.length} threads
             </Badge>
+            {competitor ? (
+              <Link
+                href="/app/feed"
+                className="badge border-[#FF4500]/30 bg-[#FF4500]/10 text-[#FF6A33]"
+              >
+                Mentions of {competitor.name} · clear
+              </Link>
+            ) : null}
             <RefreshButton projectId={project.id} />
           </>
         }

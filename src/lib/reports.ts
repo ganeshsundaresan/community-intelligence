@@ -399,7 +399,6 @@ export async function reportToPdf(args: {
   const RED = rgb(0.55, 0.25, 0.25);
 
   const content = args.content;
-  const company = (args.company || "Community Intel").trim();
   const project = (args.project || "").trim();
   const periodLabel = `${content.period.charAt(0).toUpperCase()}${content.period.slice(1)}`;
   const reportTitle = project ? `${project} Market Intelligence Report` : "Market Intelligence Report";
@@ -408,7 +407,7 @@ export async function reportToPdf(args: {
   const summary = args.summary?.trim() || "No narrative summary was generated for this period.";
 
   pdf.setTitle(`${reportTitle} - ${periodLabel}`);
-  pdf.setAuthor(company);
+  pdf.setAuthor("Community Intel");
   pdf.setSubject(`${periodLabel} market intelligence report`);
   pdf.setCreator("Community Intel");
 
@@ -471,7 +470,7 @@ export async function reportToPdf(args: {
   }
 
   function header() {
-    text(company.toUpperCase(), M, H - 28, 7.4, sansBold, SLATE);
+    text("COMMUNITY INTEL", M, H - 28, 7.4, sansBold, SLATE);
     rightText(reportTitle, W - M, H - 28, 7.4, sans, LIGHT);
     rule(H - 36);
   }
@@ -493,16 +492,16 @@ export async function reportToPdf(args: {
     text(String(sectionNo).padStart(2, "0"), M, y, 8.5, sansBold, NAVY);
     text(title, M + 26, y - 1, 14, serifBold, INK);
     rule(y - 9);
-    y -= 26;
+    y -= 22;
   }
 
   function paragraph(value: string, size = 9.6) {
     const lines = wrap(value, size, sans);
     ensure(lines.length * 14 + 4);
     for (const line of lines) {
-      ensure(15);
+      ensure(13);
       text(line, M, y, size, sans, rgb(0.18, 0.19, 0.22));
-      y -= 14;
+      y -= 13;
     }
     y -= 8;
   }
@@ -528,7 +527,7 @@ export async function reportToPdf(args: {
       },
     ];
     const cellW = MAX / 3;
-    const cellH = 58;
+    const cellH = 52;
     metrics.forEach((metric, index) => {
       const col = index % 3;
       const row = Math.floor(index / 3);
@@ -582,7 +581,7 @@ export async function reportToPdf(args: {
       text(label, lx + 10, y - 5, 8.2, sans, SLATE);
       lx += Math.max(92, sans.widthOfTextAtSize(label, 8.2) + 34);
     }
-    y -= 24;
+    y -= 20;
   }
 
   function bars(title: string, items: { label: string; value: number }[], color = NAVY) {
@@ -658,7 +657,7 @@ export async function reportToPdf(args: {
         });
         text(String(rightItem.value), x + labelW + barMax + 6, y - 6, 7.8, sansBold, INK);
       }
-      y -= 14;
+      y -= 13;
     }
     y -= 4;
   }
@@ -678,15 +677,15 @@ export async function reportToPdf(args: {
     y -= 10;
     items.forEach((item, index) => {
       const lines = wrap(item.text, 9, sans, MAX - 70).slice(0, 2);
-      const height = lines.length * 12 + 12;
+      const height = lines.length * 11 + 10;
       ensure(height + 4);
       text(String(index + 1).padStart(2, "0"), M, y - 9, 8, sansBold, LIGHT);
-      let yy = y - 10;
+      let yy = y - 9;
       for (const line of lines) {
         text(line, M + 22, yy, 9, sans, rgb(0.18, 0.19, 0.22));
-        yy -= 12;
+        yy -= 11;
       }
-      rightText(String(item.count), W - M, y - 10, 9, sansBold, NAVY);
+      rightText(String(item.count), W - M, y - 9, 9, sansBold, NAVY);
       y -= height;
       rule(y + 2, 0.4);
       y -= 3;
@@ -786,21 +785,19 @@ export async function reportToPdf(args: {
     const rows: [string, string][] = [
       ["Reporting period", dateRange],
       ["Communities monitored", communities],
-      ["Prepared for", company],
-      ["Prepared by", "Community Intel"],
-      ["Generated", generated],
+      ["Prepared by", `Community Intel - ${generated}`],
     ];
-    section("Report details", rows.length * 17 + 8);
+    section("Report details", rows.length * 16 + 8);
     rows.forEach(([label, value]) => {
-      ensure(17);
+      ensure(16);
       text(label.toUpperCase(), M, y - 9, 7.2, sansBold, LIGHT);
       text(fit(value, 8.8, sans, MAX - 150), M + 140, y - 9, 8.8, sans, SLATE);
-      y -= 17;
+      y -= 16;
     });
   }
 
   // ---- Cover ------------------------------------------------------------
-  text(company.toUpperCase(), M, H - 54, 8.6, sansBold, INK);
+  text("COMMUNITY INTEL", M, H - 54, 8.6, sansBold, INK);
   rightText("CONFIDENTIAL", W - M, H - 54, 7.4, sansBold, LIGHT);
   rule(H - 64, 0.8);
 
@@ -814,10 +811,8 @@ export async function reportToPdf(args: {
   text(dateRange, M, titleY - 22, 9.5, sans, LIGHT);
 
   rule(H - 300, 0.6);
-  text("Prepared for", M, H - 330, 7.6, sansBold, LIGHT);
-  text(company, M, H - 346, 11.5, serifBold, INK);
-  text("Prepared by", M, H - 374, 7.6, sansBold, LIGHT);
-  text("Community Intel", M, H - 390, 11.5, serif, INK);
+  text("Prepared by", M, H - 330, 7.6, sansBold, LIGHT);
+  text("Community Intel", M, H - 346, 11.5, serif, INK);
 
   rule(72, 0.6);
   text("Confidential - for internal use only", M, 56, 7.4, sans, LIGHT);
@@ -833,12 +828,12 @@ export async function reportToPdf(args: {
   metricGrid();
   sentiment();
   themeColumns();
+  questions();
   bars(
     "Most active communities",
     content.topCommunities.map((item) => ({ label: item.community, value: item.count })),
     rgb(0.3, 0.36, 0.44),
   );
-  questions();
   competitors();
   opportunities();
   recommendations();
@@ -850,7 +845,7 @@ export async function reportToPdf(args: {
   pages.forEach((p, index) => {
     if (index === 0) return;
     p.drawLine({ start: { x: M, y: 40 }, end: { x: W - M, y: 40 }, thickness: 0.5, color: RULE });
-    p.drawText(`${company} - Confidential`, { x: M, y: 27, size: 7.2, font: sans, color: LIGHT });
+    p.drawText("Community Intel - Confidential", { x: M, y: 27, size: 7.2, font: sans, color: LIGHT });
     const label = `Page ${index + 1} of ${pages.length}`;
     p.drawText(label, {
       x: W - M - sansBold.widthOfTextAtSize(label, 7.2),
