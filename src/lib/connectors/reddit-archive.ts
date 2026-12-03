@@ -122,21 +122,29 @@ export async function discoverSubreddits(query: string): Promise<string[]> {
   const found = new Map<string, number>();
   for (const word of words) {
     if (word.length < 3) continue;
-    try {
-      const res = await archiveGet(
-        `/api/subreddits/search?subreddit_prefix=${encodeURIComponent(word)}&limit=25&sort_type=subscribers&sort=desc`,
-      );
-      if (res.ok) {
-        const payload = (await res.json()) as ArchiveResponse<ArchiveSubreddit>;
-        for (const subreddit of payload.data ?? []) {
-          const name = subreddit.display_name ?? "";
-          const subscribers = subreddit.subscribers ?? 0;
-          if (!name || subreddit.over18 || subscribers < MIN_SUBSCRIBERS) continue;
-          found.set(name, Math.max(found.get(name) ?? 0, subscribers));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await archiveGet(
+          `/api/subreddits/search?subreddit_prefix=${encodeURIComponent(word)}&limit=25&sort_type=subscribers&sort=desc`,
+        );
+        if (res.status === 429 && attempt === 0) {
+          const reset = Number(res.headers.get("x-ratelimit-reset") ?? "3");
+          await sleep(Math.min(Math.max(reset, 1), 10) * 1_000);
+          continue;
         }
+        if (res.ok) {
+          const payload = (await res.json()) as ArchiveResponse<ArchiveSubreddit>;
+          for (const subreddit of payload.data ?? []) {
+            const name = subreddit.display_name ?? "";
+            const subscribers = subreddit.subscribers ?? 0;
+            if (!name || subreddit.over18 || subscribers < MIN_SUBSCRIBERS) continue;
+            found.set(name, Math.max(found.get(name) ?? 0, subscribers));
+          }
+        }
+      } catch {
+        // Try the next topic word.
       }
-    } catch {
-      // Try the next topic word.
+      break;
     }
     if (words.length > 1) await sleep(1_000);
   }
@@ -145,7 +153,8 @@ export async function discoverSubreddits(query: string): Promise<string[]> {
     .sort((a, b) => b[1] - a[1])
     .slice(0, MAX_DISCOVERED_SUBREDDITS)
     .map(([name]) => name);
-  discoveryCache.set(key, { at: Date.now(), subreddits });
+  // Do not cache a failure: an empty result is usually a rate limit and should retry next sync.
+  if (subreddits.length > 0) discoveryCache.set(key, { at: Date.now(), subreddits });
   return subreddits;
 }
 
