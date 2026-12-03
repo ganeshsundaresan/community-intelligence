@@ -97,6 +97,26 @@ describe("reddit archive connector", () => {
     expect(outcome.statusDetail).toContain("matching “battery”");
   });
 
+  it("does not cache an empty discovery result, so a busy archive is retried", async () => {
+    let discoveryCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).includes("/api/subreddits/search")) {
+          discoveryCalls++;
+          return json({ data: [] });
+        }
+        return json({ data: [] });
+      }),
+    );
+
+    const src = source({ query: "noncachedtopic" });
+    await redditArchiveConnector.fetch(src, 5);
+    await redditArchiveConnector.fetch(src, 5);
+
+    expect(discoveryCalls).toBe(2);
+  });
+
   it("requires a topic or a subreddit", async () => {
     const outcome = await redditArchiveConnector.fetch(source({}), 10);
 
