@@ -69,7 +69,7 @@ function resolvedAi() {
     (provider === "ollama"
       ? "nomic-embed-text"
       : provider === "gemini"
-        ? "text-embedding-004"
+        ? "gemini-embedding-001"
         : "text-embedding-3-small");
   const timeoutMs = Number(
     process.env.AI_TIMEOUT_MS || (provider === "ollama" ? 180_000 : 60_000),

@@ -16,7 +16,7 @@ describe("ai config fallbacks", () => {
     const config = aiConfig();
     expect(config.baseUrl).toBe("https://generativelanguage.googleapis.com/v1beta/openai");
     expect(config.chatModel).toBe("gemini-2.5-flash");
-    expect(config.embeddingModel).toBe("text-embedding-004");
+    expect(config.embeddingModel).toBe("gemini-embedding-001");
   });
 
   it("keeps an explicit base URL", () => {
