@@ -176,6 +176,7 @@ export async function feedData(
     sentiment?: string;
     minScore?: number;
     sourceId?: string;
+    competitorId?: string;
     search?: string;
     limit?: number;
   } = {},
@@ -187,6 +188,11 @@ export async function feedData(
   }
   if (filters.minScore) conditions.push(gte(discussions.opportunityScore, filters.minScore));
   if (filters.sourceId) conditions.push(eq(discussions.sourceId, filters.sourceId));
+  if (filters.competitorId) {
+    conditions.push(
+      sql`exists (select 1 from competitor_mentions cm where cm.discussion_id = ${discussions.id} and cm.competitor_id = ${filters.competitorId})`,
+    );
+  }
   if (filters.search) {
     const q = `%${filters.search.toLowerCase()}%`;
     conditions.push(sql`(lower(${discussions.title}) like ${q} or lower(${discussions.body}) like ${q})`);

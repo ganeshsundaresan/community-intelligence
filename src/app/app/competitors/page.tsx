@@ -45,7 +45,12 @@ export default async function CompetitorsPage() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="truncate text-sm font-medium text-mist-100">{c.name}</h3>
+                          <Link
+                            href={`/app/feed?competitor=${c.id}`}
+                            className="truncate text-sm font-medium text-mist-100 transition hover:text-signal-200"
+                          >
+                            {c.name}
+                          </Link>
                           {c.isAuto ? <Badge tone="cyan">Auto</Badge> : null}
                         </div>
                         <p className="mt-0.5 truncate text-[11px] text-mist-600">
@@ -74,6 +79,12 @@ export default async function CompetitorsPage() {
                           Website <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       ) : null}
+                      <Link
+                        href={`/app/feed?competitor=${c.id}`}
+                        className="btn-secondary px-3 py-1.5 text-xs"
+                      >
+                        View feed
+                      </Link>
                       <ActionButton
                         endpoint={`/api/competitors/${c.id}`}
                         method="DELETE"

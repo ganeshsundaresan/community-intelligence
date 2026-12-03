@@ -109,10 +109,7 @@ export default async function ReportsPage({
             <div className="rounded-lg border border-[#DED8CA] bg-[#FCFBF7] p-6 text-[#1F2328] shadow-[0_1px_2px_rgba(0,0,0,0.05)] sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8D2C4] pb-5">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#5B6470]">
-                    {workspace.organisation.name}
-                  </p>
-                  <h2 className="mt-2 font-serif text-[26px] leading-tight text-[#16181C]">
+                  <h2 className="font-serif text-[26px] leading-tight text-[#16181C]">
                     {project.name} Market Intelligence Report
                   </h2>
                   <p className="mt-2 text-[11.5px] text-[#5B6470]">
@@ -246,7 +243,7 @@ export default async function ReportsPage({
               </section>
 
               <div className="mt-7 border-t border-[#D8D2C4] pt-3 text-[10px] text-[#8A8F98]">
-                Prepared for {workspace.organisation.name} by Community Intel &middot; Confidential
+                Prepared by Community Intel &middot; Confidential
               </div>
             </div>
           )}
