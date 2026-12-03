@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchWeb } from "./web-research";
+import { relevanceTokens, searchWeb } from "./web-research";
 
 const DDG = `<!doctype html><html><body>
   <div class="result result--ad"><a class="result__a" href="https://advert.example">Advert</a></div>
@@ -19,6 +19,18 @@ const BING = `<!doctype html><html><body>
     <div class="b_caption"><p>Ask for an itemised quote and compare warranties.</p></div>
   </li>
 </body></html>`;
+
+describe("web relevance", () => {
+  it("keeps topic words and drops question words, years and stopwords", () => {
+    const tokens = relevanceTokens(
+      "Which solar panel brands does Which? recommend in 2026?",
+    );
+    expect(tokens).toEqual(expect.arrayContaining(["solar", "panel", "brands"]));
+    expect(tokens).not.toContain("which");
+    expect(tokens).not.toContain("recommend");
+    expect(tokens).not.toContain("2026");
+  });
+});
 
 describe("web search", () => {
   afterEach(() => {

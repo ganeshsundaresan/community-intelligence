@@ -116,6 +116,32 @@ export async function searchWeb(query: string): Promise<SearchResult[]> {
   return [];
 }
 
+const STOPWORDS = new Set([
+  "what", "which", "does", "your", "this", "that", "with", "from", "have", "about",
+  "into", "over", "under", "than", "then", "when", "where", "why", "how", "are", "was",
+  "were", "will", "would", "should", "could", "can", "for", "the", "and", "or", "an",
+  "to", "of", "in", "on", "is", "it", "my", "our", "their", "best", "top", "good",
+  "recommend", "recommended", "recommendations", "please", "anyone", "someone", "people",
+  "need", "want", "looking", "things", "help", "advice", "opinion", "opinions", "thoughts",
+  "experience", "there",
+]);
+
+export function relevanceTokens(value: string): string[] {
+  return [
+    ...new Set(
+      value
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((word) => word.length >= 4 && !/^\d{4}$/.test(word) && !STOPWORDS.has(word)),
+    ),
+  ];
+}
+
+function matchedTokens(haystack: string, tokens: string[]): number {
+  const text = haystack.toLowerCase();
+  return tokens.reduce((count, token) => count + (text.includes(token) ? 1 : 0), 0);
+}
+
 function dedupeResults(results: SearchResult[]): SearchResult[] {
   const seen = new Set<string>();
   const out: SearchResult[] = [];
@@ -155,7 +181,17 @@ export async function researchQuestion(args: {
     // Search without project context.
   }
 
-  const query = `${question}${industry ? ` ${industry}` : ""}`.slice(0, 240);
+  // Keep the question generic across topics: industry words are treated as
+  // context (and excluded from relevance scoring) rather than appended to
+  // the search query.
+  const industryTokens = new Set(relevanceTokens(industry));
+  const questionTokens = relevanceTokens(question).filter((token) => !industryTokens.has(token));
+  const tokens = questionTokens.length > 0 ? questionTokens : relevanceTokens(question);
+  const requiredMatches = tokens.length >= 2 ? 2 : 1;
+
+  const query = `${question}${tokens.length < 2 && industry ? ` ${industry}` : ""}`
+    .trim()
+    .slice(0, 240);
   const results = await searchWeb(query);
   if (results.length === 0) return { query, sources: [] };
 
@@ -174,30 +210,43 @@ export async function researchQuestion(args: {
     }),
   );
 
-  const sources: KnowledgeSource[] = [];
-  for (const [index, page] of pages.entries()) {
-    if (!page) continue;
-    sources.push({
-      documentId: `web:${sha256(page.url).slice(0, 24)}`,
-      title: page.title,
-      url: page.url,
-      snippet: page.text.slice(0, 1200),
-      score: Number((0.65 - index * 0.04).toFixed(3)),
-    });
-  }
+  const scored = pages
+    .filter((page): page is NonNullable<typeof page> => page !== null)
+    .map((page) => ({
+      ...page,
+      matches: matchedTokens(`${page.title}\n${page.text}`, tokens),
+    }))
+    .filter((page) => page.text.length >= 200 && page.matches >= requiredMatches)
+    .sort((a, b) => b.matches - a.matches)
+    .slice(0, MAX_PAGES);
 
-  // If pages were blocked or unreadable, fall back to the search snippets.
+  const sources: KnowledgeSource[] = scored.map((page, index) => ({
+    documentId: `web:${sha256(page.url).slice(0, 24)}`,
+    title: page.title,
+    url: page.url,
+    snippet: page.text.slice(0, 1200),
+    score: Number((0.65 - index * 0.04).toFixed(3)),
+  }));
+
+  // If pages were blocked or unreadable, use only search snippets that pass
+  // the same relevance threshold. Never pass an unrelated page to the model.
   if (sources.length === 0) {
-    results.slice(0, MAX_PAGES).forEach((result, index) => {
-      if (result.snippet.length < 80) return;
-      sources.push({
-        documentId: `web:${sha256(result.url).slice(0, 24)}`,
-        title: result.title,
-        url: result.url,
-        snippet: result.snippet.slice(0, 900),
-        score: Number((0.55 - index * 0.04).toFixed(3)),
+    results
+      .filter(
+        (result) =>
+          result.snippet.length >= 80 &&
+          matchedTokens(`${result.title}\n${result.snippet}`, tokens) >= requiredMatches,
+      )
+      .slice(0, MAX_PAGES)
+      .forEach((result, index) => {
+        sources.push({
+          documentId: `web:${sha256(result.url).slice(0, 24)}`,
+          title: result.title,
+          url: result.url,
+          snippet: result.snippet.slice(0, 900),
+          score: Number((0.55 - index * 0.04).toFixed(3)),
+        });
       });
-    });
   }
 
   if (sources.length === 0) return { query, sources: [] };
