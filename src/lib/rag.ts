@@ -206,7 +206,7 @@ export async function answerFromKnowledgeBase(args: {
       .join("\n\n");
     return chatJson({
       system: `You write draft replies for a business responding in an online community.
-Use ONLY the supplied extracts as facts. Extracts may come from the project knowledge base or public web pages. If the extracts contain information relevant to the question, write a useful draft from that information and explicitly state what the extracts do not cover (for example, "I can't recommend a specific local installer"). Set answerable=false only when the extracts contain nothing relevant to the question.
+Use ONLY the supplied extracts as facts. Extracts may come from the project knowledge base or public web pages. If the extracts contain information relevant to the question, write a useful draft from that information and explicitly state what the extracts do not cover. Set answerable=false only when the extracts contain nothing relevant to the question.
 Never invent prices, specifications, warranties, lead times or policies. Do not add facts from general knowledge.
 Do not compare brands, or attribute a feature, price or warranty to a specific brand, unless an extract explicitly does so.
 Never pretend to be a customer. No fake testimonials. No aggressive sales language.
