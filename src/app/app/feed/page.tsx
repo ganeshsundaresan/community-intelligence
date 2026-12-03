@@ -34,9 +34,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const workspace = await getWorkspace();
   const project = workspace.project!;
   const sourceRows = await getDb()
-    .select({ id: sources.id, name: sources.name })
+    .select({ id: sources.id, name: sources.name, lastSyncAt: sources.lastSyncAt })
     .from(sources)
     .where(eq(sources.projectId, project.id));
+  const lastChecked = sourceRows.reduce<Date | null>(
+    (latest, source) =>
+      source.lastSyncAt && (!latest || source.lastSyncAt > latest) ? source.lastSyncAt : latest,
+    null,
+  );
 
   const competitor = params.competitor
     ? (
@@ -65,6 +70,10 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             <Badge tone="violet">
               <Radio className="h-3 w-3" /> {items.length} threads
             </Badge>
+            <span className="text-[11px] text-mist-600">
+              Checked {lastChecked ? relativeTime(lastChecked) : "not yet"}
+              {items[0] ? ` · latest post ${relativeTime(items[0].fetchedAt)}` : ""}
+            </span>
             {competitor ? (
               <Link
                 href="/app/feed"
@@ -77,6 +86,17 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           </>
         }
       />
+
+      {competitor ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF4500]/25 bg-[#FF4500]/[0.06] px-3.5 py-2.5 text-xs text-mist-300">
+          <span>
+            Showing only threads that mention <strong>{competitor.name}</strong>. New unrelated posts are hidden.
+          </span>
+          <Link href="/app/feed" className="text-signal-300 hover:text-signal-200">
+            Show all threads
+          </Link>
+        </div>
+      ) : null}
 
       <Card className="p-3">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-center" method="get">
