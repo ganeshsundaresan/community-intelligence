@@ -36,7 +36,7 @@ const DEFAULT_BASE_URL: Record<Provider, string> = {
 const DEFAULT_MODEL: Record<Provider, string> = {
   openai: "gpt-4o-mini",
   xai: "grok-4",
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   ollama: "qwen2.5:1.5b",
   openrouter: "google/gemini-2.5-flash",
   compatible: "gpt-4o-mini",
