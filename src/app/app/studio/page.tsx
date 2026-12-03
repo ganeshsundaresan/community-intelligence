@@ -1,7 +1,7 @@
-import { ArrowUpRight, Check, CopyCheck, MessageSquare, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, CopyCheck, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
-import { CopyButton, ActionButton } from "@/components/actions";
+import { CopyButton } from "@/components/actions";
 import { StudioGenerator, type StudioTarget } from "@/components/studio";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { getDb } from "@/db";
@@ -76,10 +76,7 @@ export default async function StudioPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Human in the loop"
-        title="AI response studio"
-        description="Generates a draft grounded in your knowledge base, with citations. You review, edit and post it yourself on the original platform."
-        actions={<Badge tone="violet"><ShieldCheck className="h-3 w-3" /> Approval required</Badge>}
+        title="Reply drafts"
       />
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -132,24 +129,6 @@ export default async function StudioPage() {
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.055] pt-3">
                   <CopyButton text={d.content} />
-                  <ActionButton
-                    endpoint={`/api/responses/${d.id}`}
-                    method="PATCH"
-                    body={{ status: "approved" }}
-                    label="Approve"
-                    pendingLabel="Saving…"
-                    className="btn-secondary px-3 py-1.5 text-xs"
-                    icon={<Check className="h-3.5 w-3.5" />}
-                  />
-                  <ActionButton
-                    endpoint={`/api/responses/${d.id}`}
-                    method="PATCH"
-                    body={{ status: "rejected" }}
-                    label="Reject"
-                    pendingLabel="Saving…"
-                    className="btn-ghost px-3 py-1.5 text-xs"
-                    icon={<X className="h-3.5 w-3.5" />}
-                  />
                   {d.discussionUrl ? (
                     <Link
                       href={d.discussionUrl}

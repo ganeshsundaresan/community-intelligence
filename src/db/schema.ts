@@ -417,6 +417,7 @@ export const competitors = pgTable(
     name: text("name").notNull(),
     aliases: text("aliases").array().notNull().default([]),
     website: text("website"),
+    isAuto: boolean("is_auto").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("competitors_project_idx").on(t.projectId)],

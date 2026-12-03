@@ -1,0 +1,1 @@
+ALTER TABLE "competitors" ADD COLUMN "is_auto" boolean DEFAULT false NOT NULL;

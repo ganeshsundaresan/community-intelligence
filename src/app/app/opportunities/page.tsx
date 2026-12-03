@@ -10,6 +10,7 @@ import {
   PageHeader,
   SentimentBadge,
 } from "@/components/ui";
+import { RefreshButton } from "@/components/refresh";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 import { opportunityList } from "@/lib/queries";
@@ -30,13 +31,12 @@ export default async function OpportunitiesPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Revenue signals"
-        title="Business opportunities"
-        description="Threads where someone is actively looking for help, a quote or a recommendation. Each score comes with the reasons behind it — review before engaging."
+        title="Leads"
         actions={
           <>
             <Badge tone="violet">{high} high intent</Badge>
             <Badge>{items.length} total</Badge>
+            <RefreshButton projectId={project.id} />
           </>
         }
       />

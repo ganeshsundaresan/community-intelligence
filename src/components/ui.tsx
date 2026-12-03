@@ -3,7 +3,6 @@ import {
   CircleDot,
   FileText,
   Globe,
-  MessageSquare,
   Rss,
   ShieldCheck,
   Sparkles,
@@ -49,9 +48,7 @@ export function Card({
 }
 
 export function PageHeader({
-  eyebrow,
   title,
-  description,
   actions,
 }: {
   eyebrow?: string;
@@ -60,12 +57,8 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        {eyebrow ? <p className="label mb-2">{eyebrow}</p> : null}
-        <h1 className="font-display text-[30px] font-normal leading-[1.05] tracking-tight text-mist-100 sm:text-[36px]">{title}</h1>
-        {description ? <p className="mt-1.5 max-w-2xl text-sm text-mist-500">{description}</p> : null}
-      </div>
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <h1 className="font-display text-[30px] font-normal leading-[1.05] tracking-tight text-mist-100 sm:text-[36px]">{title}</h1>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
@@ -73,11 +66,10 @@ export function PageHeader({
 
 export function EmptyState({
   title,
-  description,
   action,
 }: {
   title: string;
-  description: string;
+  description?: string;
   action?: React.ReactNode;
 }) {
   return (
@@ -86,7 +78,6 @@ export function EmptyState({
         <Sparkles className="h-5 w-5 text-signal-400" />
       </div>
       <h3 className="text-base font-medium text-mist-100">{title}</h3>
-      <p className="mt-1.5 max-w-md text-sm text-mist-500">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </Card>
   );
@@ -95,7 +86,6 @@ export function EmptyState({
 export function MetricCard({
   label,
   value,
-  detail,
   icon: Icon,
   tone = "violet",
   href,
@@ -116,7 +106,6 @@ export function MetricCard({
         </span>
       </div>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-mist-100">{value}</p>
-      {detail ? <p className="mt-1 text-xs text-mist-500">{detail}</p> : null}
       {href ? <ArrowUpRight className="absolute bottom-4 right-4 h-4 w-4 text-mist-600" /> : null}
     </Card>
   );
@@ -152,21 +141,52 @@ export function StatusDot({ status }: { status: string }) {
   return <span className={cn("inline-block h-1.5 w-1.5 rounded-full", color)} />;
 }
 
+/** Compact Reddit mark (orange badge + Snoo face) used everywhere Reddit content appears. */
+export function RedditLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("h-4 w-4", className)} aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="#FF4500" />
+      <circle cx="6.6" cy="11.4" r="1.2" fill="#fff" />
+      <circle cx="17.4" cy="11.4" r="1.2" fill="#fff" />
+      <ellipse cx="12" cy="13.1" rx="5.1" ry="4.2" fill="#fff" />
+      <path d="M12 8.9V6.4" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" />
+      <circle cx="12" cy="5.5" r="1" fill="#fff" />
+      <circle cx="10.2" cy="12.6" r="0.85" fill="#FF4500" />
+      <circle cx="13.8" cy="12.6" r="0.85" fill="#FF4500" />
+      <path
+        d="M9.8 14.7c.7.7 1.4 1 2.2 1s1.5-.3 2.2-1"
+        stroke="#FF4500"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
+
 export function SourceIcon({ type, className }: { type: string; className?: string }) {
+  if (type === "reddit" || type === "reddit_rss" || type === "reddit_archive") {
+    return (
+      <span
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#FF4500]/30 bg-[#FF4500]/10",
+          className,
+        )}
+      >
+        <RedditLogo className="h-5 w-5" />
+      </span>
+    );
+  }
   const Icon =
-    type === "reddit"
-      ? MessageSquare
-      : type === "reddit_rss" || type === "reddit_archive"
-        ? Rss
-        : type === "rss"
-          ? Rss
-          : type === "facebook"
-            ? Users
-            : type === "import"
-              ? Upload
-              : type === "website"
-                ? Globe
-                : FileText;
+    type === "rss"
+      ? Rss
+      : type === "facebook"
+        ? Users
+        : type === "import"
+          ? Upload
+          : type === "website"
+            ? Globe
+            : FileText;
   return (
     <span
       className={cn(

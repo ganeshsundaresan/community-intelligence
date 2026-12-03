@@ -2,6 +2,7 @@ import { ArrowUpRight, Minus, ThumbsDown, ThumbsUp, Trophy } from "lucide-react"
 import Link from "next/link";
 import { CompetitorForm } from "@/components/forms";
 import { ActionButton } from "@/components/actions";
+import { RefreshButton } from "@/components/refresh";
 import { Badge, Card, EmptyState, PageHeader, SentimentBadge } from "@/components/ui";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
@@ -17,10 +18,13 @@ export default async function CompetitorsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Market context"
-        title="Competitor intelligence"
-        description="What communities actually say about the brands you track: praise, complaints, comparisons and pricing talk. No inferred performance claims."
-        actions={<Badge tone="violet"><Trophy className="h-3 w-3" /> {competitors.length} tracked</Badge>}
+        title="Competitors"
+        actions={
+          <>
+            <Badge tone="violet"><Trophy className="h-3 w-3" /> {competitors.length}</Badge>
+            <RefreshButton projectId={project.id} />
+          </>
+        }
       />
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -40,9 +44,12 @@ export default async function CompetitorsPage() {
                   <Card key={c.id} hover className="p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-medium text-mist-100">{c.name}</h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="truncate text-sm font-medium text-mist-100">{c.name}</h3>
+                          {c.isAuto ? <Badge tone="cyan">Auto</Badge> : null}
+                        </div>
                         <p className="mt-0.5 truncate text-[11px] text-mist-600">
-                          {c.aliases.length ? c.aliases.join(" · ") : "No aliases"}
+                          {c.aliases.length ? c.aliases.join(" · ") : c.isAuto ? "Found in recent threads" : "No aliases"}
                         </p>
                       </div>
                       <span className="shrink-0 text-right">
@@ -115,15 +122,6 @@ export default async function CompetitorsPage() {
           <Card className="p-5">
             <p className="label mb-3">Add a competitor</p>
             <CompetitorForm projectId={project.id} />
-          </Card>
-          <Card className="p-5">
-            <p className="label mb-2">How this is scored</p>
-            <ul className="space-y-2 text-xs leading-relaxed text-mist-500">
-              <li>• Mentions are matched on the name and aliases you configure.</li>
-              <li>• Sentiment is the discussion&apos;s overall tone, not a verdict on the competitor.</li>
-              <li>• Comparisons reflect community opinions, which may be incomplete or wrong.</li>
-              <li>• Use weekly reports to spot recurring complaints, not isolated posts.</li>
-            </ul>
           </Card>
         </div>
       </div>

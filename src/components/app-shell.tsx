@@ -23,18 +23,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { cn } from "@/lib/cn";
+import { AutoRefresh } from "@/components/refresh";
 
 const NAV = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
-  { href: "/app/feed", label: "Live Feed", icon: Radio },
+  { href: "/app/feed", label: "Live feed", icon: Radio },
   { href: "/app/questions", label: "Questions", icon: MessageSquare },
-  { href: "/app/opportunities", label: "Opportunities", icon: Target },
-  { href: "/app/competitors", label: "Competitor Intel", icon: Trophy },
-  { href: "/app/communities", label: "Communities", icon: Compass },
-  { href: "/app/studio", label: "Response Studio", icon: MessagesSquare },
-  { href: "/app/knowledge", label: "Knowledge Base", icon: BookOpen },
+  { href: "/app/opportunities", label: "Leads", icon: Target },
+  { href: "/app/competitors", label: "Competitors", icon: Trophy },
+  { href: "/app/communities", label: "Sources", icon: Compass },
+  { href: "/app/studio", label: "Reply drafts", icon: MessagesSquare },
+  { href: "/app/knowledge", label: "Knowledge", icon: BookOpen },
   { href: "/app/reports", label: "Reports", icon: FileText },
-  { href: "/app/notifications", label: "Notifications", icon: Bell },
+  { href: "/app/notifications", label: "Alerts", icon: Bell },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 
@@ -48,7 +49,6 @@ export function AppShell({
   projects,
   projectId,
   unread,
-  aiEngine,
 }: {
   children: React.ReactNode;
   user: { name: string; email: string };
@@ -173,6 +173,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen">
+      <AutoRefresh intervalMs={60_000} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] border-r border-white/[0.06] bg-ink-900/60 backdrop-blur-xl lg:block">
         {sidebar}
       </aside>
@@ -214,10 +215,6 @@ export function AppShell({
             {project?.isDemo ? (
               <span className="badge border-warn/25 bg-warn/[0.08] text-warn">Demo data</span>
             ) : null}
-
-            <span className="ml-auto hidden text-[11px] text-mist-600 sm:block">
-              {aiEngine === "openai" ? "AI engine connected" : "Offline analysis engine"}
-            </span>
 
             <Link
               href="/app/notifications"

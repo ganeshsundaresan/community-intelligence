@@ -43,7 +43,7 @@ export function SourceForm({
   const [query, setQuery] = useState("");
   const [topicFeed, setTopicFeed] = useState("");
   const [keywords, setKeywords] = useState("");
-  const [frequency, setFrequency] = useState("60");
+  const [frequency, setFrequency] = useState("1");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -250,6 +250,8 @@ export function SourceForm({
         <label className="block">
           <span className="label mb-1.5 block">Check every</span>
           <select className="input" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+            <option value="1">1 minute</option>
+            <option value="5">5 minutes</option>
             <option value="15">15 minutes</option>
             <option value="60">1 hour</option>
             <option value="360">6 hours</option>

@@ -254,6 +254,17 @@ export async function processSource(sourceId: string, limit = 40) {
       meta: { fetched: outcome.items.length, inserted: insertedIds.length },
     });
 
+    // Keep the competitor list current from the threads we just collected.
+    try {
+      const { discoverCompetitors } = await import("./competitors");
+      await discoverCompetitors(project.id);
+    } catch (error) {
+      console.warn(
+        "[competitors] discovery failed:",
+        error instanceof Error ? error.message : error,
+      );
+    }
+
     return { ok: true, fetched: outcome.items.length, inserted: insertedIds.length };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown source error";

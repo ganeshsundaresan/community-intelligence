@@ -304,6 +304,7 @@ export async function competitorList(projectId: string) {
       name: competitors.name,
       aliases: competitors.aliases,
       website: competitors.website,
+      isAuto: competitors.isAuto,
       mentions: sql<number>`count(${competitorMentions.id})::int`,
       negative: sql<number>`count(*) filter (where ${competitorMentions.sentiment} = 'negative')::int`,
       positive: sql<number>`count(*) filter (where ${competitorMentions.sentiment} = 'positive')::int`,
@@ -311,7 +312,7 @@ export async function competitorList(projectId: string) {
     .from(competitors)
     .leftJoin(competitorMentions, eq(competitorMentions.competitorId, competitors.id))
     .where(eq(competitors.projectId, projectId))
-    .groupBy(competitors.id, competitors.name, competitors.aliases, competitors.website)
+    .groupBy(competitors.id, competitors.name, competitors.aliases, competitors.website, competitors.isAuto)
     .orderBy(desc(sql`count(${competitorMentions.id})`));
   const recent = await db
     .select({
