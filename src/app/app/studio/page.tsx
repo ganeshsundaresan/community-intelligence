@@ -4,6 +4,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { CopyButton } from "@/components/actions";
 import { StudioGenerator, type StudioTarget } from "@/components/studio";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
+import { LEAD_TABS, SectionTabs } from "@/components/section-tabs";
 import { getDb } from "@/db";
 import { discussions, opportunities, questions, suggestedResponses } from "@/db/schema";
 import { getWorkspace } from "@/lib/auth";
@@ -78,6 +79,8 @@ export default async function StudioPage() {
       <PageHeader
         title="Reply drafts"
       />
+
+      <SectionTabs tabs={LEAD_TABS} />
 
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="space-y-4 xl:col-span-2">

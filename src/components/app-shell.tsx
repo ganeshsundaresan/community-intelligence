@@ -2,7 +2,6 @@
 
 import {
   Bell,
-  BookOpen,
   Building2,
   ChevronDown,
   Compass,
@@ -10,8 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
-  MessagesSquare,
   Radio,
   Settings,
   Sparkles,
@@ -26,16 +23,22 @@ import { cn } from "@/lib/cn";
 import { AutoRefresh } from "@/components/refresh";
 
 const NAV = [
-  { href: "/app", label: "Overview", icon: LayoutDashboard },
-  { href: "/app/feed", label: "Live feed", icon: Radio },
-  { href: "/app/questions", label: "Questions", icon: MessageSquare },
-  { href: "/app/opportunities", label: "Leads", icon: Target },
+  { href: "/app", label: "Dashboard", icon: LayoutDashboard, match: ["/app"] },
+  { href: "/app/feed", label: "Feed", icon: Radio },
+  {
+    href: "/app/opportunities",
+    label: "Leads",
+    icon: Target,
+    match: ["/app/opportunities", "/app/questions", "/app/studio"],
+  },
   { href: "/app/competitors", label: "Competitors", icon: Trophy },
-  { href: "/app/communities", label: "Sources", icon: Compass },
-  { href: "/app/studio", label: "Reply drafts", icon: MessagesSquare },
-  { href: "/app/knowledge", label: "Knowledge", icon: BookOpen },
+  {
+    href: "/app/communities",
+    label: "Sources",
+    icon: Compass,
+    match: ["/app/communities", "/app/knowledge"],
+  },
   { href: "/app/reports", label: "Reports", icon: FileText },
-  { href: "/app/notifications", label: "Alerts", icon: Bell },
   { href: "/app/settings", label: "Settings", icon: Settings },
 ];
 
@@ -128,7 +131,11 @@ export function AppShell({
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
         {NAV.map((item) => {
-          const active = item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
+          const match = ("match" in item && item.match ? item.match : [item.href]) as string[];
+          const active =
+            item.href === "/app"
+              ? pathname === "/app"
+              : match.some((href) => pathname === href || pathname.startsWith(`${href}/`));
           const Icon = item.icon;
           return (
             <Link
@@ -144,11 +151,6 @@ export function AppShell({
             >
               <Icon className={cn("h-4 w-4", active ? "text-signal-400" : "text-mist-600 group-hover:text-mist-400")} />
               <span>{item.label}</span>
-              {item.href === "/app/notifications" && unread > 0 ? (
-                <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-signal-500 px-1 text-[10px] font-semibold text-white">
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              ) : null}
             </Link>
           );
         })}

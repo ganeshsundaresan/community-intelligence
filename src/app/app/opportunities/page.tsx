@@ -11,6 +11,7 @@ import {
   SentimentBadge,
 } from "@/components/ui";
 import { RefreshButton } from "@/components/refresh";
+import { LEAD_TABS, SectionTabs } from "@/components/section-tabs";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 import { opportunityList } from "@/lib/queries";
@@ -40,6 +41,8 @@ export default async function OpportunitiesPage({
           </>
         }
       />
+
+      <SectionTabs tabs={LEAD_TABS} />
 
       <div className="flex flex-wrap items-center gap-2">
         {["", "high", "medium", "low"].map((level) => (

@@ -10,6 +10,7 @@ import {
   SourceIcon,
 } from "@/components/ui";
 import { RefreshButton } from "@/components/refresh";
+import { LEAD_TABS, SectionTabs } from "@/components/section-tabs";
 import { getWorkspace } from "@/lib/auth";
 import { relativeTime, truncate } from "@/lib/format";
 import { questionList } from "@/lib/queries";
@@ -44,6 +45,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
+
+      <SectionTabs tabs={LEAD_TABS} />
 
       <Card className="p-3">
         <form method="get" className="flex flex-col gap-2 sm:flex-row sm:items-center">
