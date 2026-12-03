@@ -8,9 +8,11 @@ import type { IntegrationDisplay } from "@/lib/runtime-config";
 export function IntegrationsForm({
   settings,
   canManage,
+  redirectUri,
 }: {
   settings: IntegrationDisplay;
   canManage: boolean;
+  redirectUri: string;
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -142,6 +144,35 @@ export function IntegrationsForm({
               <input type="checkbox" className="mt-0.5 accent-signal-500" checked={form.facebookApproved} onChange={(e) => update("facebookApproved", e.target.checked)} disabled={!canManage} />
               <span>Meta access approval recorded (imports still the supported collection path)</span>
             </label>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-white/[0.09] bg-white/[0.025] p-3.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-mist-500">
+            Reddit OAuth redirect URI
+          </p>
+          <code className="mt-1.5 block break-all rounded bg-ink-950/50 px-2 py-1.5 text-[11px] text-mist-300">
+            {redirectUri}
+          </code>
+          <p className="mt-2 text-[11px] leading-relaxed text-mist-600">
+            Put exactly this value in the Reddit app’s <strong>redirect uri</strong> field. Then save the
+            client ID/secret above and authorize the account.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {settings.redditAuthorized ? (
+              <span className="badge border-good/25 bg-good/10 text-good">
+                Connected{settings.redditUser ? ` as u/${settings.redditUser}` : ""}
+              </span>
+            ) : (
+              <span className="badge border-warn/25 bg-warn/10 text-warn">Not authorized</span>
+            )}
+            {settings.redditSecretSet && canManage ? (
+              <a href="/api/auth/reddit/start" className="btn-primary px-3 py-1.5 text-xs">
+                {settings.redditAuthorized ? "Re-authorize Reddit" : "Connect Reddit"}
+              </a>
+            ) : (
+              <span className="text-[10px] text-mist-600">Save client ID and secret first.</span>
+            )}
           </div>
         </div>
       </div>

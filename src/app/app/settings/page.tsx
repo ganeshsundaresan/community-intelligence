@@ -7,10 +7,16 @@ import { getWorkspace } from "@/lib/auth";
 import { redditCredentials } from "@/lib/connectors/reddit";
 import { emailConfigured } from "@/lib/email";
 import { integrationDisplay, refreshRuntimeConfig } from "@/lib/runtime-config";
+import { redditRedirectUri } from "@/lib/reddit-auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reddit?: string; reason?: string; user?: string }>;
+}) {
+  const params = await searchParams;
   const workspace = await getWorkspace();
   const project = workspace.project!;
   const canManage = ["owner", "admin"].includes(workspace.organisation.role);
@@ -62,9 +68,23 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Configuration"
         title="Settings"
-        description="Workspace, project and integration configuration. Secrets live only in environment variables — never in the database or UI."
+        description="Workspace, project and integration configuration. Secrets are encrypted at rest and never shown again after saving."
         actions={<Badge tone="violet"><ShieldCheck className="h-3 w-3" /> {workspace.organisation.role}</Badge>}
       />
+
+      {params.reddit === "connected" ? (
+        <Card className="flex flex-wrap items-center gap-2 border-good/25 bg-good/[0.05] p-4 text-sm text-mist-300">
+          <Badge tone="good">Reddit connected</Badge>
+          {params.user ? <span>Authorized as u/{params.user}.</span> : <span>Account authorized.</span>}
+          <span className="text-xs text-mist-500">Add a Reddit source by topic in Communities.</span>
+        </Card>
+      ) : null}
+      {params.reddit === "error" ? (
+        <Card className="flex flex-wrap items-center gap-2 border-bad/25 bg-bad/[0.05] p-4 text-sm text-mist-300">
+          <Badge tone="bad">Reddit connection failed</Badge>
+          <span>{params.reason ?? "Reddit authorization was cancelled or rejected."}</span>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="p-5 sm:p-6 xl:col-span-2">
@@ -150,7 +170,11 @@ export default async function SettingsPage() {
           </div>
           <Badge tone={canManage ? "good" : "neutral"}>{canManage ? "Owner/admin" : "Read only"}</Badge>
         </div>
-        <IntegrationsForm settings={integrations} canManage={canManage} />
+        <IntegrationsForm
+          settings={integrations}
+          canManage={canManage}
+          redirectUri={redditRedirectUri()}
+        />
       </Card>
     </div>
   );

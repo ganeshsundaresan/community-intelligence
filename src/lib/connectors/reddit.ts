@@ -1,3 +1,4 @@
+import { getRedditAccessToken, redditAppCredentials } from "../reddit-auth";
 import { getIntegrations } from "../runtime-config";
 import { fetchWithTimeout } from "../urls";
 import type { Connector, ConnectorOutcome, ConnectorSource, NewComment, NewItem } from "./types";
@@ -19,63 +20,27 @@ type RedditListing = {
   data?: { children?: { kind: string; data: RedditPost & Record<string, unknown> }[] };
 };
 
-const TOKEN_URL = "https://www.reddit.com/api/v1/access_token";
 const API = "https://oauth.reddit.com";
-
-let tokenCache: { token: string; expiresAt: number; clientId: string } | null = null;
 
 export function redditCredentials() {
   const overrides = getIntegrations().reddit;
-  const clientId = overrides.clientId || process.env.REDDIT_CLIENT_ID || "";
-  const clientSecret = overrides.clientSecret || process.env.REDDIT_CLIENT_SECRET || "";
-  const userAgent =
-    overrides.userAgent ||
-    process.env.REDDIT_USER_AGENT ||
-    "windows:community-intelligence:v1.0.0 (authorised read-only monitoring)";
+  const app = redditAppCredentials();
   return {
-    clientId,
-    clientSecret,
-    userAgent,
+    ...app,
     approved: overrides.approved,
-    configured: !!(clientId && clientSecret),
+    authorized: Boolean(overrides.accessToken || overrides.refreshToken),
+    username: overrides.username ?? "",
   };
 }
 
 async function getToken(): Promise<string> {
-  const { clientId, clientSecret, userAgent } = redditCredentials();
-  if (
-    tokenCache &&
-    tokenCache.clientId === clientId &&
-    tokenCache.expiresAt > Date.now() + 30_000
-  ) {
-    return tokenCache.token;
+  const token = await getRedditAccessToken();
+  if (!token) {
+    throw new Error(
+      "Reddit account is not authorized. Connect Reddit in Settings → API keys & platform approvals.",
+    );
   }
-  const basic = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
-  const res = await fetchWithTimeout(
-    TOKEN_URL,
-    {
-      method: "POST",
-      headers: {
-        authorization: `Basic ${basic}`,
-        "content-type": "application/x-www-form-urlencoded",
-        "user-agent": userAgent,
-      },
-      body: "grant_type=client_credentials",
-    },
-    15_000,
-  );
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Reddit OAuth failed (${res.status}): ${text.slice(0, 200)}`);
-  }
-  const json = (await res.json()) as { access_token?: string; expires_in?: number };
-  if (!json.access_token) throw new Error("Reddit OAuth returned no access token");
-  tokenCache = {
-    token: json.access_token,
-    expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
-    clientId,
-  };
-  return tokenCache.token;
+  return token;
 }
 
 function parseSubreddit(source: ConnectorSource): string {
@@ -127,7 +92,7 @@ export const redditConnector: Connector = {
   compliance:
     "Read-only via Reddit's official API. Reddit's terms require approval and written commercial permission before commercial data collection; rate limits are respected. No private communities, no scraping, no posting.",
   availability() {
-    const { configured, approved } = redditCredentials();
+    const { configured, approved, authorized, username } = redditCredentials();
     if (!configured) {
       return {
         available: false,
@@ -147,7 +112,9 @@ export const redditConnector: Connector = {
     return {
       available: true,
       status: "connected" as const,
-      detail: "OAuth credentials saved and commercial approval recorded.",
+      detail: authorized
+        ? `Authorized${username ? ` as u/${username}` : ""} · credentials and approval recorded.`
+        : "Credentials and approval saved. If this is a web app, click “Connect Reddit” in Settings to authorize the account.",
     };
   },
   async fetch(source: ConnectorSource, limit = 25): Promise<ConnectorOutcome> {

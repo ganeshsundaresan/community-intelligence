@@ -25,6 +25,7 @@ export async function GET() {
       },
       integrations: {
         redditConfigured: reddit.configured,
+        redditAuthorized: reddit.authorized,
         redditApproved: reddit.approved,
         smtpConfigured: emailConfigured(),
       },

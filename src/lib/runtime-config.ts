@@ -15,6 +15,10 @@ export type RuntimeIntegrations = {
     clientId?: string;
     clientSecret?: string;
     userAgent?: string;
+    accessToken?: string;
+    refreshToken?: string;
+    tokenExpiresAt?: number;
+    username?: string;
     approved: boolean;
   };
   facebook: { approved: boolean };
@@ -67,6 +71,10 @@ export async function refreshRuntimeConfig(): Promise<RuntimeIntegrations> {
         clientId: decryptSecret(row.redditClientId) || undefined,
         clientSecret: decryptSecret(row.redditClientSecret) || undefined,
         userAgent: row.redditUserAgent ?? undefined,
+        accessToken: decryptSecret(row.redditAccessToken) || undefined,
+        refreshToken: decryptSecret(row.redditRefreshToken) || undefined,
+        tokenExpiresAt: row.redditTokenExpiresAt?.getTime(),
+        username: row.redditUsername ?? undefined,
         approved: row.redditApproved,
       },
       facebook: { approved: row.facebookApproved },
@@ -101,6 +109,8 @@ export type IntegrationDisplay = {
   redditClientIdMasked: string | null;
   redditSecretSet: boolean;
   redditUserAgent: string;
+  redditAuthorized: boolean;
+  redditUser: string;
   redditApproved: boolean;
   facebookApproved: boolean;
   smtpHost: string;
@@ -127,6 +137,8 @@ export async function integrationDisplay(): Promise<IntegrationDisplay> {
     redditClientIdMasked: maskSecret(decryptSecret(row?.redditClientId)),
     redditSecretSet: Boolean(row?.redditClientSecret),
     redditUserAgent: row?.redditUserAgent ?? "",
+    redditAuthorized: Boolean(row?.redditAccessToken || row?.redditRefreshToken),
+    redditUser: row?.redditUsername ?? "",
     redditApproved: row?.redditApproved ?? false,
     facebookApproved: row?.facebookApproved ?? false,
     smtpHost: row?.smtpHost ?? "",
