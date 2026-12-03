@@ -45,6 +45,14 @@ function periodStart(type: ReportPeriod): Date {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
 
+/** Moderation boilerplate and rule notices are not customer questions. */
+const QUESTION_NOISE =
+  /(contact the moderators|message\/compose|unfair exceptions|attempts at appeals|will result in a ban|subreddit rules|read the rules|automoderator|automod|banned from|report this post|community rules)/i;
+
+function isReportNoise(value: string): boolean {
+  return QUESTION_NOISE.test(value);
+}
+
 const narrativeSchema = z.object({
   summary: z.string().max(1200),
   recommendations: z.array(z.string().max(300)).max(6).default([]),
@@ -185,11 +193,13 @@ export async function buildReportContent(
       newCommunities: communityRows.length,
     },
     sentiment,
-    topQuestions: questionRows.map((q) => ({
-      text: q.text,
-      count: Number(q.count),
-      category: q.category,
-    })),
+    topQuestions: questionRows
+      .filter((q) => !isReportNoise(q.text))
+      .map((q) => ({
+        text: q.text,
+        count: Number(q.count),
+        category: q.category,
+      })),
     trendingTopics: topicRows.map((t) => ({ topic: t.topic, count: Number(t.count) })),
     topCategories: categoryRows
       .filter((c) => c.category)
@@ -430,6 +440,10 @@ export async function reportToPdf(args: {
     return lines.length ? lines : [""];
   }
 
+  function shortLabel(value: string): string {
+    return value.split(",")[0].trim() || value;
+  }
+
   function fit(text: string, size: number, fnt: typeof font, width: number): string {
     const clean = sanitize(text);
     if (fnt.widthOfTextAtSize(clean, size) <= width) return clean;
@@ -512,7 +526,7 @@ export async function reportToPdf(args: {
     const barMax = MAX - labelWidth - 42;
     for (const item of shown) {
       ensure(15);
-      text(fit(item.label, 8.5, font, labelWidth - 8), M, y - 6, 8.5, font, GRAY);
+      text(fit(shortLabel(item.label), 8.5, font, labelWidth - 8), M, y - 6, 8.5, font, GRAY);
       page.drawRectangle({ x: M + labelWidth, y: y - 8, width: barMax, height: 7, color: rgb(0.935, 0.93, 0.97) });
       page.drawRectangle({
         x: M + labelWidth,
@@ -561,7 +575,7 @@ export async function reportToPdf(args: {
   }
 
   function questions() {
-    const items = content.topQuestions.slice(0, 10);
+    const items = content.topQuestions.filter((item) => !isReportNoise(item.text)).slice(0, 10);
     section("Most frequent questions", Math.min(items.length, 3) * 32 + 8);
     if (items.length === 0) {
       emptyNote("No questions were extracted in this period.");
@@ -579,7 +593,7 @@ export async function reportToPdf(args: {
         text(line, M + 8, yy, 9, font, rgb(0.2, 0.2, 0.26));
         yy -= 12;
       }
-      if (item.category) text(item.category, M + 8, y - height + 3, 7.2, font, MUTED);
+      if (item.category) text(shortLabel(item.category), M + 8, y - height + 3, 7.2, font, MUTED);
       rightText(`${item.count}x`, W - M - 8, y - 13, 9.5, bold, PURPLE);
       y -= height + 3;
     });
