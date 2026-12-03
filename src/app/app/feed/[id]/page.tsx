@@ -5,7 +5,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScoreRing } from "@/components/charts";
 import {
-  AiEngineBadge,
   Badge,
   Card,
   LevelBadge,
@@ -73,11 +72,9 @@ export default async function DiscussionDetailPage({ params }: { params: Promise
       <div className="flex flex-wrap items-center gap-2">
         <SourceIcon type={source?.type ?? "rss"} />
         <SentimentBadge sentiment={d.sentiment} />
-        {d.category ? <Badge>{d.category}</Badge> : null}
+        {d.category ? <Badge>{d.category.split(",")[0].trim()}</Badge> : null}
         {d.urgency ? <PriorityBadge value={d.urgency} /> : null}
         {d.isQuestion ? <Badge tone="cyan">Question detected</Badge> : null}
-        <AiEngineBadge engine={d.aiEngine} />
-        {d.aiEngine === "heuristic" ? <Badge tone="warn">Offline engine</Badge> : null}
         {opportunity ? <LevelBadge level={opportunity.level} /> : null}
         <span className="ml-auto text-[11px] text-mist-600">{commentRows.length} comments stored</span>
       </div>

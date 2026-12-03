@@ -1,10 +1,9 @@
-import { ArrowUpRight, Filter, Radio, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, Filter, Radio, Search } from "lucide-react";
 import Link from "next/link";
 import { DemoSeedButton } from "@/components/actions";
 import { ScoreRing } from "@/components/charts";
 import { RefreshButton } from "@/components/refresh";
 import {
-  AiEngineBadge,
   Badge,
   Card,
   EmptyState,
@@ -137,7 +136,6 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                     <span className="font-medium text-mist-400">{item.community ?? item.sourceName}</span>
                     <span>·</span>
                     <span>{relativeTime(item.fetchedAt)}</span>
-                    {item.analysedAt ? <AiEngineBadge engine={item.aiEngine} /> : <Badge tone="warn">Queued for analysis</Badge>}
                   </div>
                   <h3 className="mt-1 text-[15px] font-medium leading-snug text-mist-100">
                     <Link href={`/app/feed/${item.id}`} className="transition hover:text-signal-200">
@@ -148,12 +146,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
 
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <SentimentBadge sentiment={item.sentiment} />
-                    {item.category ? <Badge>{item.category}</Badge> : null}
+                    {item.category ? <Badge>{item.category.split(",")[0].trim()}</Badge> : null}
                     {item.topics
                       .filter((t) => t !== item.category)
                       .slice(0, 2)
                       .map((t) => (
-                        <Badge key={t}>{t}</Badge>
+                        <Badge key={t}>{t.split(",")[0].trim()}</Badge>
                       ))}
                   </div>
                 </div>
@@ -177,10 +175,6 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[11px] text-mist-600">
-        <Sparkles className="h-3.5 w-3.5" />
-        Showing the latest {items.length} discussions for this project. Scores explain why a thread matters; they are not predictions.
-      </div>
     </div>
   );
 }

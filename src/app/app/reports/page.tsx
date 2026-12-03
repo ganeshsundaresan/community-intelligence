@@ -189,7 +189,7 @@ export default async function ReportsPage({
                           key={topic.topic}
                           className="flex justify-between gap-3 border-b border-[#ECE7DC] pb-1.5 text-[12px] text-[#2E333A]"
                         >
-                          <span>{topic.topic}</span>
+                          <span>{topic.topic.split(",")[0].trim()}</span>
                           <span className="text-[#6A7280]">{topic.count}</span>
                         </li>
                       ))}

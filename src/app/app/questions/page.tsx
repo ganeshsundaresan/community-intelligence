@@ -92,7 +92,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <PriorityBadge value={q.priority} />
-                    {q.category ? <Badge>{q.category}</Badge> : null}
+                    {q.category ? <Badge>{q.category.split(",")[0].trim()}</Badge> : null}
                     {q.clusterCount && q.clusterCount > 1 ? (
                       <Badge tone="cyan">{q.clusterCount} similar</Badge>
                     ) : null}
