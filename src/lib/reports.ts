@@ -782,18 +782,15 @@ export async function reportToPdf(args: {
 
   function details() {
     const communities = content.topCommunities.slice(0, 5).map((item) => item.community).join(", ") || "-";
-    const rows: [string, string][] = [
-      ["Reporting period", dateRange],
-      ["Communities monitored", communities],
-      ["Prepared by", `Community Intel - ${generated}`],
-    ];
-    section("Report details", rows.length * 16 + 8);
-    rows.forEach(([label, value]) => {
-      ensure(16);
-      text(label.toUpperCase(), M, y - 9, 7.2, sansBold, LIGHT);
-      text(fit(value, 8.8, sans, MAX - 150), M + 140, y - 9, 8.8, sans, SLATE);
-      y -= 16;
-    });
+    ensure(40);
+    y -= 2;
+    rule(y);
+    y -= 12;
+    text(`Reporting period: ${dateRange}`, M, y, 7.4, sans, LIGHT);
+    rightText(`Communities: ${fit(communities, 7.4, sans, MAX / 2)}`, W - M, y, 7.4, sans, LIGHT);
+    y -= 12;
+    text(`Prepared by Community Intel - ${generated}`, M, y, 7.4, sans, LIGHT);
+    y -= 10;
   }
 
   // ---- Cover ------------------------------------------------------------
