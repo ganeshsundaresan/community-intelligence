@@ -782,8 +782,8 @@ export async function reportToPdf(args: {
 
   function details() {
     const communities = content.topCommunities.slice(0, 5).map((item) => item.community).join(", ") || "-";
-    ensure(40);
-    y -= 2;
+    ensure(30);
+    y -= 4;
     rule(y);
     y -= 12;
     text(`Reporting period: ${dateRange}`, M, y, 7.4, sans, LIGHT);
