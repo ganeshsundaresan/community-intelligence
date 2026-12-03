@@ -1,3 +1,6 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { organisations, projects } from "@/db/schema";
 import { requireApiUser } from "@/lib/auth";
 import { errorResponse, HttpError } from "@/lib/http";
 import { reportToCsv, reportToPdf, type ReportContent } from "@/lib/reports";
@@ -13,10 +16,18 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     const filename = `${report.type}-community-intelligence-${report.createdAt.toISOString().slice(0, 10)}`;
 
     if (format === "pdf") {
+      const meta = await getDb()
+        .select({ company: organisations.name, project: projects.name })
+        .from(projects)
+        .innerJoin(organisations, eq(organisations.id, projects.organisationId))
+        .where(eq(projects.id, report.projectId))
+        .limit(1);
       const bytes = await reportToPdf({
         title: `Community Intel - ${report.type} report`,
         summary: report.summary,
         content,
+        company: meta[0]?.company,
+        project: meta[0]?.project,
       });
       return new Response(Buffer.from(bytes), {
         headers: {
