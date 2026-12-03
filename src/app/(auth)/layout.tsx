@@ -1,4 +1,3 @@
-import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -8,13 +7,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <div className="relative hidden overflow-hidden border-r border-white/[0.06] lg:block">
         <div className="grid-fade absolute inset-0" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-signal-500">
-              <Sparkles className="h-4 w-4 text-white" />
-            </span>
-            <span className="text-sm font-semibold text-mist-100">
-              Community <span className="text-signal-300">Intelligence</span>
-            </span>
+          <Link href="/" className="flex items-center">
+            <span className="text-sm font-semibold text-mist-100">Community Intel</span>
           </Link>
 
           <div className="max-w-md">
@@ -38,11 +32,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-8 flex items-center gap-2 lg:hidden">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-signal-500">
-              <Sparkles className="h-4 w-4 text-white" />
-            </span>
-            <span className="text-sm font-semibold text-mist-100">Community Intelligence</span>
+          <Link href="/" className="mb-8 flex items-center lg:hidden">
+            <span className="text-sm font-semibold text-mist-100">Community Intel</span>
           </Link>
           {children}
         </div>

@@ -17,8 +17,8 @@ const display = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: {
-    default: "Community Intelligence AI — know what your market is asking",
-    template: "%s · Community Intelligence",
+    default: "Community Intel — know what your market is asking",
+    template: "%s · Community Intel",
   },
   description:
     "Monitor the communities your customers use, extract real questions and buying intent with AI, and answer from your own knowledge base — with human approval.",

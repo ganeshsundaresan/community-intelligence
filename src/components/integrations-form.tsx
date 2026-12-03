@@ -210,7 +210,7 @@ export function IntegrationsForm({
           </label>
           <label className="block">
             <span className="mb-1.5 block text-xs text-mist-500">From address</span>
-            <input className="input" value={form.smtpFrom} onChange={(e) => update("smtpFrom", e.target.value)} placeholder="Community Intelligence <alerts@yourdomain.com>" disabled={!canManage} />
+            <input className="input" value={form.smtpFrom} onChange={(e) => update("smtpFrom", e.target.value)} placeholder="Community Intel <alerts@yourdomain.com>" disabled={!canManage} />
           </label>
           <label className="flex items-center gap-2 pt-6 text-xs text-mist-300">
             <input type="checkbox" className="accent-signal-500" checked={form.smtpSecure} onChange={(e) => update("smtpSecure", e.target.checked)} disabled={!canManage} />

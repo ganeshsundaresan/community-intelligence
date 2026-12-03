@@ -9,7 +9,6 @@ import {
   Radio,
   Share2,
   ShieldCheck,
-  Sparkles,
   Target,
   Users,
 } from "lucide-react";
@@ -22,12 +21,9 @@ export default function Home() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-signal-500 shadow-[0_8px_24px_-8px_rgba(139,92,246,0.9)]">
-              <Sparkles className="h-4 w-4 text-white" />
-            </span>
+          <Link href="/" className="flex items-center">
             <span className="font-display text-[15px] tracking-tight text-mist-100">
-              Community <span className="text-signal-500">Intelligence</span>
+              Community <span className="text-signal-500">Intel</span>
             </span>
           </Link>
           <nav className="hidden items-center gap-7 text-xs text-mist-500 md:flex">
@@ -59,7 +55,7 @@ export default function Home() {
                 is <span className="italic text-gradient">actually asking.</span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-mist-500">
-                Community Intelligence monitors the forums, subreddits and feeds your customers use — then turns
+                Community Intel monitors the forums, subreddits and feeds your customers use — then turns
                 conversations into questions, buying intent and answers grounded in your own expertise.
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
@@ -208,7 +204,7 @@ export default function Home() {
                 If a platform needs approval, we say so.
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-mist-500">
-                Many tools imply they can monitor any Facebook group. They cannot. Community Intelligence only
+                Many tools imply they can monitor any Facebook group. They cannot. Community Intel only
                 collects through official APIs, public feeds or data you import with permission — and each source
                 shows its live connection status.
               </p>
@@ -272,7 +268,7 @@ export default function Home() {
                 your brand to a rival. By the time it reaches a lead form, the decision is often made.
               </p>
               <p className="mt-3 text-sm leading-relaxed text-mist-500">
-                Community Intelligence gives you the context to show up usefully — with the right answer, the right
+                Community Intel gives you the context to show up usefully — with the right answer, the right
                 source, and a human choosing to press send.
               </p>
               <div className="mt-7 flex flex-col gap-2 sm:flex-row">
@@ -290,7 +286,7 @@ export default function Home() {
 
       <footer className="border-t border-white/[0.06] py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 text-[11px] text-mist-600 sm:flex-row">
-          <p>© {new Date().getFullYear()} Community Intelligence. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Community Intel. All rights reserved.</p>
           <p>Built for authorised, human-reviewed community engagement.</p>
         </div>
       </footer>
