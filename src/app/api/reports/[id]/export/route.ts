@@ -14,7 +14,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
 
     if (format === "pdf") {
       const bytes = await reportToPdf({
-        title: `Community Intelligence — ${report.type} report`,
+        title: `Community Intel - ${report.type} report`,
         summary: report.summary,
         content,
       });
