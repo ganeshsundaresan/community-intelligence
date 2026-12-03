@@ -11,8 +11,9 @@ inline worker, startup migrations).
 - Postgres 16 + pgvector, Drizzle migrations (2 applied), HNSW indexes.
 - Auth: signup, login, logout, session cookies, rate limiting, RBAC checks.
 - Multi-tenancy: cross-tenant read and write attempts return 403 (e2e).
-- Source connectors: RSS/Atom live fetch, Reddit OAuth (credentials-gated),
-  CSV/JSON import, Facebook/forum approval-gated with honest messaging.
+- Source connectors: RSS/Atom live fetch, Reddit public archive (keyless, live posts
+  and comments, topic-only sources discover relevant subreddits), Reddit OAuth
+  (credentials-gated), CSV/JSON import, Facebook/forum approval-gated with honest messaging.
 - Monitoring pipeline: scheduling, de-duplication, analysis queue, retries,
   source runs, integration logs, audit logs.
 - AI: OpenAI / xAI Grok / Google Gemini / Ollama / OpenRouter / any compatible
@@ -53,7 +54,7 @@ inline worker, startup migrations).
 
 | Feature | Needed |
 | --- | --- |
-| Reddit live collection | `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, Reddit commercial approval |
+| Reddit live collection | Nothing for the public-archive connector (verified 2026-12-03). Official API: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, Reddit commercial approval |
 | Facebook collection | Meta-approved access; otherwise use import |
 | Hosted LLM | provider key (`GEMINI_API_KEY`, `XAI_API_KEY`, `OPENROUTER_API_KEY`, or `AI_API_KEY`) |
 | Local LLM | Ollama + pulled chat/embedding models |
@@ -67,7 +68,9 @@ inline worker, startup migrations).
 - No S3 binary storage; extracted text lives in Postgres.
 - No team invitation UI (members table and roles exist).
 - In-memory auth rate limiting; swap for Redis with multiple instances.
-- Facebook/Reddit collection must remain compliance-gated.
+- Facebook collection and the official Reddit API remain compliance-gated; the public
+  Reddit archive route works without approval.
+- Direct Reddit HTML/JSON scraping is blocked by Reddit (403/login wall) and is not used.
 
 ## Next steps after credentials
 

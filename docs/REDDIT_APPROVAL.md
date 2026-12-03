@@ -1,5 +1,25 @@
 # Reddit access & approval pack
 
+## Keyless route that works now: public archive
+
+The app ships a **Reddit public archive** connector (`reddit_archive`) that needs no OAuth app,
+login cookie or approval. It reads newest public posts and comments for a subreddit through the
+Arctic Shift public archive API. Give it a topic only (for example `skincare`, `perfume` or
+`cycling`) and it discovers relevant public subreddits, pulls their newest posts and filters
+locally; give it a subreddit to monitor just that community. New posts appear within minutes;
+score and comment counts can lag for the first ~36 hours.
+
+This was verified on 2026-12-03: `reddit.com/r/…/new.json` and `old.reddit.com` return **403 / a
+login wall**, `rss.reddit.com` returns **429**, and the archive returned posts from minutes earlier
+with comments. Direct HTML/JSON scraping is therefore not used by the in-app connector.
+
+The archive is a third-party service, not Reddit's official API. Reddit's terms still apply to the
+data and commercial monitoring may require Reddit's written permission — record that in Settings
+when you have it. `scripts/reddit_scraper.py` provides the same data as import-ready JSON and
+falls back to the archive automatically.
+
+## Official API route (when approved)
+
 Reddit's **Responsible Builder Policy** (effective 11 November 2025) closed self-service API app
 creation. Unapproved accounts see **403** or **“Max clients have been reached”** on
 `reddit.com/prefs/apps`. This is an approval gate, not a bug in this app.

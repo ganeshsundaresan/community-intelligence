@@ -19,7 +19,7 @@ keywords, industry and prompts are per-project, and a non-solar project can clas
 | --- | --- |
 | Multi-tenant auth, organisations, roles, sessions | Working |
 | Projects with configurable industry, keywords, 18 solar categories | Working |
-| Source connectors: RSS/Atom, Reddit OAuth, CSV/JSON import | Working (Reddit needs credentials) |
+| Source connectors: RSS/Atom, Reddit public archive, Reddit OAuth, CSV/JSON import | Working (OAuth needs credentials; archive needs none) |
 | Facebook connector | Deliberately approval-gated; no scraping |
 | Scheduled ingestion, dedupe, retries, source health, audit log | Working |
 | AI analysis: category, topics, sentiment, urgency, intent, opportunity score + reasons | Working |
@@ -104,13 +104,43 @@ CPU inference is slower (tens of seconds per analysis). Commercial providers are
 Bulk question answering during ingestion uses a cheap extractive pass; clicking **Regenerate
 answer** or **Generate draft** uses the full LLM. This keeps local models usable.
 
-### Reddit setup (required for live Reddit)
+### Reddit (two routes)
 
-1. Create a **script** app at https://www.reddit.com/prefs/apps.
-2. Set `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, and a descriptive `REDDIT_USER_AGENT`.
-3. Reddit's terms require **written commercial approval** before commercial data collection.
-   Until that is in place, Reddit sources remain visibly `needs_credentials` and collect nothing.
-   The connector is read-only, rate-limit aware and uses only the official OAuth API.
+**Public archive — works without credentials, for any topic.** Choose **Reddit subreddit (public
+archive, no login)** when adding a source. Enter a topic such as `skincare`, `perfume`, `cycling`
+or `home battery` and leave the subreddit empty: the connector discovers relevant public
+subreddits, pulls their newest posts, and filters locally. Or name a subreddit such as `solar` or
+`solarUK` to monitor just that community. It reads newest public posts and top comments through the
+[Arctic Shift](https://github.com/ArthurHeitmann/arctic_shift) public archive API. No OAuth app,
+login cookie or approval is needed. New posts appear within minutes; score and comment counts can
+lag for the first ~36 hours. This is a third-party archive, not Reddit's official API — Reddit's
+terms still apply and commercial monitoring may require Reddit's written permission.
+
+Direct scraping of `reddit.com/r/.../.json` and `old.reddit.com` now returns **403 / a login wall**
+for unauthenticated clients, so the archive is the keyless route that still returns current data.
+The Medium-style scraper is included as `scripts/reddit_scraper.py`; it tries Reddit's public JSON
+first and falls back to the archive, then writes import-ready JSON:
+
+```bash
+python scripts/reddit_scraper.py --query skincare --limit 25 --comments 10 --out reddit.json
+python scripts/reddit_scraper.py --subreddit solar --limit 25 --comments 10 --out solar.json
+# then: Communities → CSV / JSON import → choose the JSON file (or paste it)
+```
+
+A topic-only run discovers relevant subreddits automatically, so the same command works for any
+vertical.
+
+The importer accepts a file picker or pasted text, so the script can feed the app directly
+without any Reddit login.
+
+**Official OAuth — for site-wide topic search or a approved commercial feed.** Reddit's
+Responsible Builder Policy closed self-service app creation; approved accounts can create a web
+app at https://www.reddit.com/prefs/apps. Then:
+
+1. Set `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, and a descriptive `REDDIT_USER_AGENT`.
+2. Record Reddit's written commercial approval in Settings before commercial collection.
+3. Until that is in place, official Reddit sources remain visibly `needs_credentials`; the public
+   archive source is unaffected.
 
 ### Facebook
 
@@ -137,7 +167,7 @@ Postgres 16 + pgvector ──── Drizzle ORM + SQL migrations
         │        ├── email_notification → SMTP if configured
         │        └── cleanup          → retention + job trimming
         │
-        └── Connector interface: RSS/Atom · Reddit OAuth · CSV/JSON import · Facebook (gated)
+        └── Connector interface: RSS/Atom · Reddit archive · Reddit OAuth · CSV/JSON import · Facebook (gated)
 ```
 
 - **Multi-tenancy:** every tenant row is reached through `project → organisation`; server helpers
@@ -263,7 +293,7 @@ way.
 
 - Billing/plans are not implemented (plan field is reserved).
 - Facebook needs a Meta-approved integration before it can collect; import is the supported path.
-- Reddit needs credentials and Reddit's commercial approval.
+- Official Reddit API needs credentials and Reddit's commercial approval (the public archive route needs neither).
 - Email delivery needs SMTP; otherwise alerts stay in-app.
 - Knowledge-base originals are not retained in S3; extracted text is stored in Postgres. An
   S3-compatible storage adapter is the next storage step for large document libraries.

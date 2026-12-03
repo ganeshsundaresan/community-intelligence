@@ -11,7 +11,7 @@ import { assertSafePublicUrl } from "@/lib/urls";
 
 const schema = z.object({
   projectId: z.string().uuid(),
-  type: z.enum(["rss", "reddit", "forum", "facebook", "import"]),
+  type: z.enum(["rss", "reddit", "reddit_rss", "reddit_archive", "forum", "facebook", "import"]),
   name: z.string().trim().min(1).max(200),
   url: z.string().trim().max(2000).optional().default(""),
   config: z.record(z.string(), z.unknown()).optional().default({}),
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
     let url = input.url || null;
     const config = { ...input.config };
-    if (input.type === "reddit") {
+    if (input.type === "reddit" || input.type === "reddit_archive") {
       const subreddit = String(config.subreddit ?? "").replace(/^r\//i, "").trim();
       const query = String(config.query ?? "").trim();
       if (subreddit && !/^[A-Za-z0-9_]{2,60}$/.test(subreddit)) {
