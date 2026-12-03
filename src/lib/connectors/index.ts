@@ -1,12 +1,14 @@
 import { forumConnector, facebookConnector } from "./facebook";
 import { importConnector } from "./import";
 import { redditConnector } from "./reddit";
+import { redditRssConnector } from "./reddit-rss";
 import { rssConnector } from "./rss";
 import type { Connector } from "./types";
 
 const connectors: Record<string, Connector> = {
   rss: rssConnector,
   reddit: redditConnector,
+  reddit_rss: redditRssConnector,
   import: importConnector,
   facebook: facebookConnector,
   forum: forumConnector,
@@ -33,20 +35,6 @@ export type SourceSuggestion = {
 };
 
 const SOLAR_SUGGESTIONS: Omit<SourceSuggestion, "status" | "statusDetail">[] = [
-  {
-    type: "reddit",
-    name: "r/solarUK",
-    identifier: "solarUK",
-    url: "https://www.reddit.com/r/solarUK/",
-    rationale: "UK homeowners discussing quotes, installers, SEG and battery choices.",
-  },
-  {
-    type: "reddit",
-    name: "r/solar",
-    identifier: "solar",
-    url: "https://www.reddit.com/r/solar/",
-    rationale: "Large international community — useful for product and fault patterns.",
-  },
   {
     type: "rss",
     name: "Solar Power Portal",

@@ -31,7 +31,7 @@ export default async function CommunitiesPage() {
 
   const suggestions = discoverSources(project.industry);
   const availability = Object.fromEntries(
-    ["rss", "reddit", "facebook"].map((type) => {
+    ["rss", "reddit", "reddit_rss", "facebook"].map((type) => {
       const connector = getConnector(type);
       return [type, connector.availability()];
     }),
@@ -177,7 +177,7 @@ export default async function CommunitiesPage() {
               </li>
               <li className="flex items-start gap-2">
                 <StatusDot status={availability.reddit?.available ? "connected" : "needs_credentials"} />
-                <div><p className="font-medium text-mist-300">Reddit</p><p className="text-mist-600">{availability.reddit?.detail}</p></div>
+                <div><p className="font-medium text-mist-300">Reddit official API</p><p className="text-mist-600">{availability.reddit?.detail}</p></div>
               </li>
               <li className="flex items-start gap-2">
                 <StatusDot status="needs_approval" />

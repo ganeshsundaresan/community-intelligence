@@ -49,6 +49,7 @@ export const vector = customType<{
 export const memberRole = pgEnum("member_role", ["owner", "admin", "member"]);
 export const sourceType = pgEnum("source_type", [
   "reddit",
+  "reddit_rss",
   "rss",
   "forum",
   "facebook",

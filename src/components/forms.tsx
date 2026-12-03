@@ -17,7 +17,7 @@ type Suggestion = {
 
 const TYPES = [
   { value: "rss", label: "RSS / Atom feed" },
-  { value: "reddit", label: "Reddit (official API)" },
+  { value: "reddit", label: "Reddit topic / subreddit (OAuth)" },
   { value: "facebook", label: "Facebook (approval required)" },
 ];
 
@@ -35,6 +35,7 @@ export function SourceForm({
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [subreddit, setSubreddit] = useState("");
+  const [query, setQuery] = useState("");
   const [keywords, setKeywords] = useState("");
   const [frequency, setFrequency] = useState("60");
   const [loading, setLoading] = useState(false);
@@ -55,9 +56,24 @@ export function SourceForm({
         body: JSON.stringify({
           projectId,
           type,
-          name: name || (type === "reddit" ? `r/${subreddit}` : url),
-          url: type === "reddit" ? (subreddit ? `https://www.reddit.com/r/${subreddit.replace(/^r\//i, "")}/` : "") : url,
-          config: type === "reddit" ? { subreddit: subreddit.replace(/^r\//i, "") } : {},
+          name:
+            name ||
+            (type === "reddit"
+              ? query || (subreddit ? `r/${subreddit}` : "")
+              : url),
+          url:
+            type === "reddit"
+              ? subreddit
+                ? `https://www.reddit.com/r/${subreddit.replace(/^r\//i, "")}/`
+                : `https://www.reddit.com/search/?q=${encodeURIComponent(query)}`
+              : url,
+          config:
+            type === "reddit"
+              ? {
+                  subreddit: subreddit ? subreddit.replace(/^r\//i, "") : undefined,
+                  query: query || undefined,
+                }
+              : {},
           keywords: keywords.split(",").map((k) => k.trim()).filter(Boolean),
           frequencyMinutes: Number(frequency),
         }),
@@ -68,6 +84,7 @@ export function SourceForm({
       setName("");
       setUrl("");
       setSubreddit("");
+      setQuery("");
       setKeywords("");
       router.refresh();
     } catch (err) {
@@ -101,13 +118,30 @@ export function SourceForm({
       </div>
 
       {type === "reddit" ? (
-        <label className="block">
-          <span className="label mb-1.5 block">Subreddit</span>
-          <div className="flex items-center gap-2">
-            <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2.5 text-sm text-mist-500">reddit.com/r/</span>
-            <input className="input" value={subreddit} onChange={(e) => setSubreddit(e.target.value)} placeholder="solarUK" />
-          </div>
-        </label>
+        <div className="space-y-3">
+          <label className="block">
+            <span className="label mb-1.5 block">Topic to search</span>
+            <input
+              className="input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. home battery, inverter fault, solar quote"
+            />
+            <span className="mt-1.5 block text-[10px] leading-relaxed text-mist-600">
+              The source is named after this topic. Search covers all of Reddit unless you narrow it to a subreddit below.
+            </span>
+          </label>
+          <label className="block">
+            <span className="label mb-1.5 block">Subreddit (optional)</span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2.5 text-sm text-mist-500">reddit.com/r/</span>
+              <input className="input" value={subreddit} onChange={(e) => setSubreddit(e.target.value)} placeholder="solarUK" />
+            </div>
+            <span className="mt-1.5 block text-[10px] leading-relaxed text-mist-600">
+              Fill either the topic or the subreddit. Official Reddit API requires OAuth credentials and recorded approval.
+            </span>
+          </label>
+        </div>
       ) : (
         <label className="block">
           <span className="label mb-1.5 block">Feed URL</span>
@@ -175,7 +209,7 @@ export function SourceForm({
                   onClick={() => {
                     setType(s.type);
                     setName(s.name);
-                    if (s.type === "reddit") setSubreddit(s.identifier);
+                    if (s.type === "reddit" || s.type === "reddit_rss") setSubreddit(s.identifier);
                     else setUrl(s.identifier);
                   }}
                 >

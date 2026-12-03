@@ -88,6 +88,12 @@ function parseSubreddit(source: ConnectorSource): string {
   return "";
 }
 
+function parseQuery(source: ConnectorSource): string {
+  const query =
+    typeof source.config.query === "string" ? source.config.query.trim() : "";
+  return query.slice(0, 200);
+}
+
 async function redditGet(path: string): Promise<Response> {
   const token = await getToken();
   const { userAgent } = redditCredentials();
@@ -167,16 +173,23 @@ export const redditConnector: Connector = {
       };
     }
     const subreddit = parseSubreddit(source);
-    if (!subreddit) {
+    const query = parseQuery(source);
+    if (!subreddit && !query) {
       return {
         status: "error",
         items: [],
-        message: "Enter a subreddit name (for example solarUK).",
+        message: "Enter a topic to search, or a subreddit name (for example solarUK).",
         sourceStatus: "error",
       };
     }
     try {
-      const listingRes = await redditGet(`/r/${subreddit}/new?limit=${Math.min(limit, 50)}&raw_json=1`);
+      const limitParam = Math.min(limit, 50);
+      const listingPath = query
+        ? subreddit
+          ? `/r/${subreddit}/search?q=${encodeURIComponent(query)}&restrict_sr=1&sort=new&type=link&limit=${limitParam}&raw_json=1`
+          : `/search?q=${encodeURIComponent(query)}&sort=new&type=link&limit=${limitParam}&raw_json=1`
+        : `/r/${subreddit}/new?limit=${limitParam}&raw_json=1`;
+      const listingRes = await redditGet(listingPath);
       if (listingRes.status === 401) {
         return {
           status: "skipped",

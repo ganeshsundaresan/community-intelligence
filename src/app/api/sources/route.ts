@@ -46,11 +46,19 @@ export async function POST(request: Request) {
     const config = { ...input.config };
     if (input.type === "reddit") {
       const subreddit = String(config.subreddit ?? "").replace(/^r\//i, "").trim();
-      if (!/^[A-Za-z0-9_]{2,60}$/.test(subreddit)) {
+      const query = String(config.query ?? "").trim();
+      if (subreddit && !/^[A-Za-z0-9_]{2,60}$/.test(subreddit)) {
         throw new HttpError(400, "Enter a valid subreddit name");
       }
-      config.subreddit = subreddit;
-      url = `https://www.reddit.com/r/${subreddit}/`;
+      if (!subreddit && query.length < 2) {
+        throw new HttpError(400, "Enter a topic to search, or a subreddit name");
+      }
+      if (query && query.length > 200) throw new HttpError(400, "Topic is too long");
+      config.subreddit = subreddit || undefined;
+      config.query = query || undefined;
+      url = subreddit
+        ? `https://www.reddit.com/r/${subreddit}/`
+        : `https://www.reddit.com/search/?q=${encodeURIComponent(query)}`;
     }
     if (input.type === "rss") {
       if (!url) throw new HttpError(400, "A feed URL is required");

@@ -156,15 +156,17 @@ export function SourceIcon({ type, className }: { type: string; className?: stri
   const Icon =
     type === "reddit"
       ? MessageSquare
-      : type === "rss"
+      : type === "reddit_rss"
         ? Rss
-        : type === "facebook"
-          ? Users
-          : type === "import"
-            ? Upload
-            : type === "website"
-              ? Globe
-              : FileText;
+        : type === "rss"
+          ? Rss
+          : type === "facebook"
+            ? Users
+            : type === "import"
+              ? Upload
+              : type === "website"
+                ? Globe
+                : FileText;
   return (
     <span
       className={cn(
