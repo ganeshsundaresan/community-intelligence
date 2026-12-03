@@ -32,9 +32,14 @@ export default async function SettingsPage() {
     {
       label: "Reddit",
       icon: Radio,
-      ok: reddit.configured,
-      detail: reddit.configured ? "OAuth credentials detected." : "Credentials missing — Reddit sources stay in needs_credentials.",
-      action: "Set REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET. Commercial monitoring also needs Reddit's written approval.",
+      ok: reddit.configured && reddit.approved,
+      detail: reddit.configured
+        ? reddit.approved
+          ? "Credentials saved and approval recorded."
+          : "Credentials saved; approval not recorded yet."
+        : "No Reddit credentials saved — Reddit sources stay needs_credentials.",
+      action:
+        "Add the client ID/secret in API keys & platform approvals below. Reddit now requires manual Data Access approval; self-service app creation is closed.",
     },
     {
       label: "Email notifications",

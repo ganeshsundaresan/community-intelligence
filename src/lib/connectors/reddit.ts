@@ -133,7 +133,7 @@ export const redditConnector: Connector = {
         available: false,
         status: "needs_credentials" as const,
         detail:
-          "Add Reddit OAuth credentials in Settings → API keys & platform approvals (or set REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET on the server).",
+          "No Reddit credentials saved. Reddit now requires manual Data Access approval (self-service app creation is closed); save approved credentials in Settings → API keys & platform approvals.",
       };
     }
     if (!approved) {
