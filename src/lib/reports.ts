@@ -369,24 +369,57 @@ export async function reportToPdf(args: {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const pageWidth = 595;
-  const pageHeight = 842;
-  const margin = 48;
-  const maxWidth = pageWidth - margin * 2;
 
-  let page = pdf.addPage([pageWidth, pageHeight]);
-  let y = pageHeight - margin;
+  const W = 595.28;
+  const H = 841.89;
+  const M = 46;
+  const MAX = W - M * 2;
 
-  const sanitize = (s: string) =>
-    s.replace(/[^\x20-\x7E£€–—’“”•]/g, "?").replace(/\s+/g, " ").trim();
+  const NAVY = rgb(0.075, 0.067, 0.125);
+  const PURPLE = rgb(0.545, 0.361, 0.965);
+  const PURPLE_SOFT = rgb(0.965, 0.957, 0.998);
+  const CYAN = rgb(0.13, 0.62, 0.72);
+  const GREEN = rgb(0.16, 0.6, 0.4);
+  const RED = rgb(0.82, 0.27, 0.33);
+  const AMBER = rgb(0.83, 0.6, 0.16);
+  const GRAY = rgb(0.42, 0.44, 0.51);
+  const MUTED = rgb(0.58, 0.59, 0.65);
+  const LINE = rgb(0.89, 0.89, 0.93);
+  const PAPER = rgb(0.975, 0.975, 0.987);
 
-  const wrap = (text: string, size: number): string[] => {
-    const words = sanitize(text).split(" ");
+  const content = args.content;
+  const periodLabel = `${content.period.charAt(0).toUpperCase()}${content.period.slice(1)}`;
+  const dateRange = `${fmtDate(content.periodStart)} - ${fmtDate(content.periodEnd)}`;
+  const generated = fmtDate(content.generatedAt || new Date().toISOString());
+  const summary = args.summary?.trim() || "No narrative summary was generated for this period.";
+
+  pdf.setTitle("Community Intel - Industry Report");
+  pdf.setAuthor("Community Intel");
+  pdf.setSubject(`${periodLabel} community intelligence report`);
+  pdf.setCreator("Community Intel");
+
+  let page = pdf.addPage([W, H]);
+  let y = H;
+
+  function sanitize(value: string): string {
+    return value
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/[–—]/g, "-")
+      .replace(/•/g, "-")
+      .replace(/ /g, " ")
+      .replace(/[^\x20-\x7E£]/g, "?")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function wrap(text: string, size: number, fnt: typeof font, width = MAX): string[] {
+    const words = sanitize(text).split(" ").filter(Boolean);
     const lines: string[] = [];
     let line = "";
     for (const word of words) {
       const test = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(test, size) > maxWidth) {
+      if (fnt.widthOfTextAtSize(test, size) > width) {
         if (line) lines.push(line);
         line = word;
       } else {
@@ -394,74 +427,347 @@ export async function reportToPdf(args: {
       }
     }
     if (line) lines.push(line);
-    return lines;
-  };
-
-  const ensure = (needed: number) => {
-    if (y - needed < margin) {
-      page = pdf.addPage([pageWidth, pageHeight]);
-      y = pageHeight - margin;
-    }
-  };
-
-  const title = (text: string) => {
-    ensure(30);
-    page.drawText(sanitize(text), { x: margin, y, size: 16, font: bold, color: rgb(0.1, 0.1, 0.15) });
-    y -= 24;
-  };
-
-  const heading = (text: string) => {
-    ensure(24);
-    y -= 6;
-    page.drawText(sanitize(text), { x: margin, y, size: 11, font: bold, color: rgb(0.32, 0.25, 0.7) });
-    y -= 16;
-  };
-
-  const body = (text: string, size = 10) => {
-    for (const line of wrap(text, size)) {
-      ensure(size + 5);
-      page.drawText(line, { x: margin, y, size, font, color: rgb(0.2, 0.2, 0.25) });
-      y -= size + 4;
-    }
-  };
-
-  title(args.title);
-  body(
-    `${args.content.period.toUpperCase()} · ${new Date(args.content.periodStart).toLocaleDateString()} – ${new Date(args.content.periodEnd).toLocaleDateString()}`,
-    9,
-  );
-  heading("Executive summary");
-  body(args.summary);
-
-  heading("Key metrics");
-  body(
-    `New discussions: ${args.content.metrics.newDiscussions}   Questions: ${args.content.metrics.questions}   High-priority opportunities: ${args.content.metrics.highOpportunities}   Competitor mentions: ${args.content.metrics.competitorMentions}`,
-  );
-
-  heading("Most frequent questions");
-  for (const q of args.content.topQuestions) body(`• ${q.text} (${q.count}×)`, 9);
-
-  heading("Trending topics");
-  for (const t of args.content.trendingTopics.slice(0, 8)) body(`• ${t.topic} — ${t.count}`, 9);
-
-  heading("Competitors");
-  for (const c of args.content.competitors) {
-    body(`• ${c.name}: ${c.mentions} mention(s), ${c.negative} negative`, 9);
+    return lines.length ? lines : [""];
   }
 
-  heading("Top opportunities");
-  for (const o of args.content.opportunities) body(`• [${o.score}] ${o.title}`, 9);
+  function fit(text: string, size: number, fnt: typeof font, width: number): string {
+    const clean = sanitize(text);
+    if (fnt.widthOfTextAtSize(clean, size) <= width) return clean;
+    let cut = clean;
+    while (cut.length > 1 && fnt.widthOfTextAtSize(`${cut}...`, size) > width) {
+      cut = cut.slice(0, -1);
+    }
+    return `${cut.trimEnd()}...`;
+  }
 
-  heading("Recommendations");
-  for (const r of args.content.recommendations) body(`• ${r}`, 9);
+  function text(value: string, x: number, yy: number, size: number, fnt: typeof font, color = GRAY) {
+    page.drawText(sanitize(value), { x, y: yy, size, font: fnt, color });
+  }
 
-  heading("Sentiment mix");
-  body(
-    Object.entries(args.content.sentiment)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join("   "),
-    9,
+  function rightText(value: string, rightX: number, yy: number, size: number, fnt: typeof font, color = GRAY) {
+    const clean = sanitize(value);
+    page.drawText(clean, {
+      x: rightX - fnt.widthOfTextAtSize(clean, size),
+      y: yy,
+      size,
+      font: fnt,
+      color,
+    });
+  }
+
+  function continuationHeader() {
+    page.drawRectangle({ x: 0, y: H - 6, width: W, height: 6, color: PURPLE });
+    text("COMMUNITY INTEL", M, H - 26, 7.5, bold, GRAY);
+    rightText("Industry Report", W - M, H - 26, 7.5, bold, GRAY);
+    page.drawLine({ start: { x: M, y: H - 34 }, end: { x: W - M, y: H - 34 }, thickness: 0.5, color: LINE });
+  }
+
+  function newPage() {
+    page = pdf.addPage([W, H]);
+    continuationHeader();
+    y = H - 62;
+  }
+
+  function ensure(space: number) {
+    if (y - space < 56) newPage();
+  }
+
+  function section(title: string, minHeight = 0) {
+    ensure(48 + minHeight);
+    if (y < H - 70) y -= 8;
+    text(title.toUpperCase(), M, y, 9.5, bold, PURPLE);
+    page.drawRectangle({ x: M, y: y - 5, width: 34, height: 2, color: PURPLE });
+    y -= 20;
+  }
+
+  function paragraph(value: string, size = 9.5) {
+    const lines = wrap(value, size, font);
+    const height = lines.length * 13 + 20;
+    ensure(height + 8);
+    page.drawRectangle({ x: M, y: y - height, width: MAX, height, color: PURPLE_SOFT });
+    page.drawRectangle({ x: M, y: y - height, width: 3, height, color: PURPLE });
+    let yy = y - 14;
+    for (const line of lines) {
+      text(line, M + 14, yy, size, font, rgb(0.22, 0.22, 0.28));
+      yy -= 13;
+    }
+    y -= height + 8;
+  }
+
+  function emptyNote(message: string) {
+    ensure(22);
+    text(message, M, y, 9, font, MUTED);
+    y -= 18;
+  }
+
+  function bars(title: string, items: { label: string; value: number }[], color = PURPLE) {
+    const shown = items.slice(0, 8);
+    section(title, shown.length ? Math.min(shown.length, 8) * 13 + 8 : 0);
+    if (shown.length === 0) {
+      emptyNote("No data for this period.");
+      return;
+    }
+    const max = Math.max(...shown.map((item) => item.value), 1);
+    const labelWidth = 150;
+    const barMax = MAX - labelWidth - 42;
+    for (const item of shown) {
+      ensure(15);
+      text(fit(item.label, 8.5, font, labelWidth - 8), M, y - 6, 8.5, font, GRAY);
+      page.drawRectangle({ x: M + labelWidth, y: y - 8, width: barMax, height: 7, color: rgb(0.935, 0.93, 0.97) });
+      page.drawRectangle({
+        x: M + labelWidth,
+        y: y - 8,
+        width: Math.max(2, barMax * (item.value / max)),
+        height: 7,
+        color,
+      });
+      text(String(item.value), M + labelWidth + barMax + 8, y - 7, 8.5, bold, NAVY);
+      y -= 13;
+    }
+    y -= 2;
+  }
+
+  function sentiment() {
+    section("Sentiment mix", 64);
+    const order = ["positive", "neutral", "mixed", "negative"] as const;
+    const colors = { positive: GREEN, neutral: rgb(0.62, 0.65, 0.72), mixed: AMBER, negative: RED };
+    const total = order.reduce((sum, key) => sum + (content.sentiment[key] ?? 0), 0);
+    if (total === 0) {
+      emptyNote("No sentiment data for this period.");
+      return;
+    }
+    ensure(74);
+    page.drawRectangle({ x: M, y: y - 14, width: MAX, height: 14, color: rgb(0.94, 0.94, 0.96) });
+    let x = M;
+    for (const key of order) {
+      const value = content.sentiment[key] ?? 0;
+      if (!value) continue;
+      const width = MAX * (value / total);
+      page.drawRectangle({ x, y: y - 14, width, height: 14, color: colors[key] });
+      x += width;
+    }
+    y -= 26;
+    order.forEach((key, index) => {
+      const value = content.sentiment[key] ?? 0;
+      const percent = Math.round((value / total) * 100);
+      const col = index % 2;
+      const row = Math.floor(index / 2);
+      const lx = M + col * (MAX / 2);
+      const ly = y - row * 17;
+      page.drawRectangle({ x: lx, y: ly - 6, width: 7, height: 7, color: colors[key] });
+      text(`${key.charAt(0).toUpperCase()}${key.slice(1)}  ${value} (${percent}%)`, lx + 12, ly - 6, 8.5, font, GRAY);
+    });
+    y -= 44;
+  }
+
+  function questions() {
+    const items = content.topQuestions.slice(0, 10);
+    section("Most frequent questions", Math.min(items.length, 3) * 32 + 8);
+    if (items.length === 0) {
+      emptyNote("No questions were extracted in this period.");
+      return;
+    }
+    items.forEach((item, index) => {
+      const lines = wrap(item.text, 9, font, MAX - 58).slice(0, 2);
+      const height = lines.length * 12 + 16;
+      ensure(height + 4);
+      if (index % 2 === 0) {
+        page.drawRectangle({ x: M, y: y - height, width: MAX, height, color: PAPER });
+      }
+      let yy = y - 12;
+      for (const line of lines) {
+        text(line, M + 8, yy, 9, font, rgb(0.2, 0.2, 0.26));
+        yy -= 12;
+      }
+      if (item.category) text(item.category, M + 8, y - height + 3, 7.2, font, MUTED);
+      rightText(`${item.count}x`, W - M - 8, y - 13, 9.5, bold, PURPLE);
+      y -= height + 3;
+    });
+    y -= 4;
+  }
+
+  function competitors() {
+    const items = content.competitors.slice(0, 10);
+    section("Competitor mentions", 34 + Math.min(items.length, 3) * 17);
+    if (items.length === 0) {
+      emptyNote("No competitor mentions in this period.");
+      return;
+    }
+    ensure(20);
+    text("BRAND", M, y, 7.2, bold, MUTED);
+    rightText("MENTIONS", W - M - 62, y, 7.2, bold, MUTED);
+    rightText("NEGATIVE", W - M, y, 7.2, bold, MUTED);
+    y -= 12;
+    page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.5, color: LINE });
+    y -= 8;
+    items.forEach((item) => {
+      ensure(18);
+      text(fit(item.name, 9, font, MAX - 130), M, y - 8, 9, bold, rgb(0.18, 0.18, 0.24));
+      rightText(String(item.mentions), W - M - 62, y - 8, 9, font, GRAY);
+      rightText(String(item.negative), W - M, y - 8, 9, bold, item.negative > 0 ? RED : MUTED);
+      y -= 17;
+    });
+    y -= 4;
+  }
+
+  function opportunities() {
+    const items = content.opportunities.slice(0, 8);
+    section("Top opportunities", Math.min(items.length, 5) * 38 + 6);
+    if (items.length === 0) {
+      emptyNote("No high-intent opportunities in this period.");
+      return;
+    }
+    for (const item of items) {
+      const lines = wrap(item.title, 9, font, MAX - 62).slice(0, 2);
+      const height = lines.length * 12 + 18;
+      ensure(height + 6);
+      page.drawRectangle({ x: M, y: y - height + 4, width: 38, height: 18, color: PURPLE });
+      const scoreLabel = String(item.score);
+      text(scoreLabel, M + 19 - bold.widthOfTextAtSize(scoreLabel, 9) / 2, y - height + 10, 9, bold, rgb(1, 1, 1));
+      let yy = y - 12;
+      for (const line of lines) {
+        text(line, M + 48, yy, 9, font, rgb(0.2, 0.2, 0.26));
+        yy -= 12;
+      }
+      rightText(item.level.toUpperCase(), W - M, y - 12, 7.2, bold, item.level === "high" ? RED : MUTED);
+      y -= height + 6;
+    }
+    y -= 4;
+  }
+
+  function recommendations() {
+    const items = content.recommendations.slice(0, 6);
+    section("Recommended actions", Math.min(items.length, 2) * 50 + 6);
+    if (items.length === 0) {
+      emptyNote("No recommendations were generated for this period.");
+      return;
+    }
+    items.forEach((item, index) => {
+      const lines = wrap(item, 9.5, font, MAX - 52);
+      const height = Math.max(36, lines.length * 13 + 20);
+      ensure(height + 8);
+      page.drawRectangle({ x: M, y: y - height, width: MAX, height, color: PURPLE_SOFT });
+      page.drawRectangle({ x: M, y: y - height, width: 20, height, color: PURPLE });
+      text(String(index + 1), M + 10 - bold.widthOfTextAtSize(String(index + 1), 10) / 2, y - height / 2 - 3, 10, bold, rgb(1, 1, 1));
+      let yy = y - 15;
+      for (const line of lines) {
+        text(line, M + 34, yy, 9.5, font, rgb(0.2, 0.2, 0.27));
+        yy -= 13;
+      }
+      y -= height + 8;
+    });
+  }
+
+  function reportDetails() {
+    const communities = content.topCommunities.slice(0, 5).map((item) => item.community).join(", ") || "-";
+    const rows: [string, string][] = [
+      ["Reporting period", dateRange],
+      ["Communities monitored", communities],
+      ["Generated", `${generated} by Community Intel`],
+    ];
+    section("Report details", rows.length * 20 + 14);
+    const height = rows.length * 20 + 14;
+    page.drawRectangle({ x: M, y: y - height, width: MAX, height, color: PAPER, borderColor: LINE, borderWidth: 0.5 });
+    let yy = y - 17;
+    rows.forEach(([label, value]) => {
+      text(label.toUpperCase(), M + 12, yy, 7.2, bold, MUTED);
+      text(fit(value, 8.8, font, MAX - 180), M + 150, yy, 8.8, font, rgb(0.22, 0.22, 0.28));
+      yy -= 20;
+    });
+    y -= height + 8;
+  }
+
+  // ---- Cover / page one -------------------------------------------------
+  page.drawRectangle({ x: 0, y: H - 200, width: W, height: 200, color: NAVY });
+  page.drawRectangle({ x: M, y: H - 204, width: 68, height: 4, color: PURPLE });
+  text("COMMUNITY INTEL", M, H - 54, 9, bold, rgb(0.78, 0.72, 1));
+  text("Industry Report", M, H - 92, 30, bold, rgb(1, 1, 1));
+  text(`${periodLabel} intelligence report`, M, H - 120, 11, font, rgb(0.86, 0.86, 0.94));
+  text(dateRange, M, H - 140, 9.5, font, rgb(0.68, 0.68, 0.8));
+  text(`Generated ${generated}`, M, H - 157, 8, font, rgb(0.58, 0.58, 0.72));
+  rightText("MARKET & COMMUNITY INTELLIGENCE", W - M, H - 54, 7, bold, rgb(0.62, 0.56, 0.82));
+
+  y = H - 230;
+  const metrics = [
+    { label: "New discussions", value: content.metrics.newDiscussions },
+    { label: "Questions", value: content.metrics.questions },
+    { label: "High-intent leads", value: content.metrics.highOpportunities },
+    { label: "Competitor mentions", value: content.metrics.competitorMentions },
+    { label: "New communities", value: content.metrics.newCommunities },
+    {
+      label: "Net sentiment",
+      value: (content.sentiment.positive ?? 0) - (content.sentiment.negative ?? 0),
+    },
+  ];
+  const cardW = (MAX - 14) / 2;
+  const cardH = 58;
+  metrics.forEach((metric, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    const x = M + col * (cardW + 14);
+    const top = y - row * (cardH + 10);
+    page.drawRectangle({ x, y: top - cardH, width: cardW, height: cardH, color: PURPLE_SOFT, borderColor: LINE, borderWidth: 0.5 });
+    page.drawRectangle({ x, y: top - cardH, width: 4, height: cardH, color: col === 0 ? PURPLE : CYAN });
+    text(metric.label.toUpperCase(), x + 14, top - 17, 7.2, bold, MUTED);
+    const value = typeof metric.value === "number" ? metric.value.toLocaleString("en-GB") : String(metric.value);
+    const prefix = metric.label === "Net sentiment" && metric.value > 0 ? "+" : "";
+    text(`${prefix}${value}`, x + 14, top - 42, 21, bold, NAVY);
+  });
+  y -= 3 * (cardH + 10) + 10;
+
+  section("Executive summary");
+  paragraph(summary);
+
+  sentiment();
+  bars(
+    "Top categories",
+    content.topCategories.map((item) => ({ label: item.category, value: item.count })),
+    PURPLE,
+  );
+  bars(
+    "Trending topics",
+    content.trendingTopics.map((item) => ({ label: item.topic, value: item.count })),
+    CYAN,
+  );
+  bars(
+    "Most active communities",
+    content.topCommunities.map((item) => ({ label: item.community, value: item.count })),
+    rgb(0.36, 0.45, 0.9),
   );
 
+  questions();
+  opportunities();
+  competitors();
+  recommendations();
+  reportDetails();
+
+  // ---- Footers ----------------------------------------------------------
+  const pages = pdf.getPages();
+  pages.forEach((p, index) => {
+    p.drawLine({ start: { x: M, y: 42 }, end: { x: W - M, y: 42 }, thickness: 0.5, color: LINE });
+    p.drawText("Community Intel", { x: M, y: 28, size: 7.5, font: bold, color: GRAY });
+    p.drawText(`${periodLabel} report  ·  Generated ${generated}`, {
+      x: M + 76,
+      y: 28,
+      size: 7.2,
+      font,
+      color: MUTED,
+    });
+    const label = `Page ${index + 1} of ${pages.length}`;
+    p.drawText(label, {
+      x: W - M - bold.widthOfTextAtSize(label, 7.2),
+      y: 28,
+      size: 7.2,
+      font: bold,
+      color: MUTED,
+    });
+  });
+
   return pdf.save();
+}
+
+function fmtDate(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }

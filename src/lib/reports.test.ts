@@ -1,5 +1,6 @@
+import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { reportToCsv, type ReportContent } from "./reports";
+import { reportToCsv, reportToPdf, type ReportContent } from "./reports";
 
 const content: ReportContent = {
   period: "weekly",
@@ -30,5 +31,17 @@ describe("report export", () => {
     expect(csv).toContain('"Metrics","New discussions","12"');
     expect(csv).toContain('"Competitor","GivEnergy","3","1 negative"');
     expect(csv.split("\r\n").length).toBeGreaterThan(10);
+  });
+
+  it("renders the designed PDF without encoding or layout errors", async () => {
+    const bytes = await reportToPdf({
+      title: "Community Intel - weekly report",
+      summary:
+        "Installers are seeing steady demand for battery retrofits. Quote checks and SEG questions dominate the week, with GivEnergy and Tesla mentioned most often.",
+      content,
+    });
+    expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-");
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
   });
 });
