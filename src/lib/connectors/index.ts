@@ -1,5 +1,6 @@
 import { forumConnector, facebookConnector } from "./facebook";
 import { importConnector } from "./import";
+import { redditArchiveConnector } from "./reddit-archive";
 import { redditConnector } from "./reddit";
 import { redditRssConnector } from "./reddit-rss";
 import { rssConnector } from "./rss";
@@ -9,6 +10,7 @@ const connectors: Record<string, Connector> = {
   rss: rssConnector,
   reddit: redditConnector,
   reddit_rss: redditRssConnector,
+  reddit_archive: redditArchiveConnector,
   import: importConnector,
   facebook: facebookConnector,
   forum: forumConnector,
@@ -35,6 +37,18 @@ export type SourceSuggestion = {
 };
 
 const SOLAR_SUGGESTIONS: Omit<SourceSuggestion, "status" | "statusDetail">[] = [
+  {
+    type: "reddit_archive",
+    name: "Reddit — r/solar",
+    identifier: "solar",
+    rationale: "Newest public posts and comments via the public archive — no login or approval.",
+  },
+  {
+    type: "reddit_archive",
+    name: "Reddit — r/solarUK",
+    identifier: "solarUK",
+    rationale: "UK solar and battery discussions — public archive, no login.",
+  },
   {
     type: "rss",
     name: "PV Magazine",

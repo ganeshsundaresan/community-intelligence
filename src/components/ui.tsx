@@ -156,7 +156,7 @@ export function SourceIcon({ type, className }: { type: string; className?: stri
   const Icon =
     type === "reddit"
       ? MessageSquare
-      : type === "reddit_rss"
+      : type === "reddit_rss" || type === "reddit_archive"
         ? Rss
         : type === "rss"
           ? Rss

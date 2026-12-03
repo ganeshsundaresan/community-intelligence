@@ -50,6 +50,7 @@ export const memberRole = pgEnum("member_role", ["owner", "admin", "member"]);
 export const sourceType = pgEnum("source_type", [
   "reddit",
   "reddit_rss",
+  "reddit_archive",
   "rss",
   "forum",
   "facebook",

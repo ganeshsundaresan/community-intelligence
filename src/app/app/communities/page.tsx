@@ -31,7 +31,7 @@ export default async function CommunitiesPage() {
 
   const suggestions = discoverSources(project.industry);
   const availability = Object.fromEntries(
-    ["rss", "reddit", "reddit_rss", "facebook"].map((type) => {
+    ["rss", "reddit", "reddit_rss", "reddit_archive", "facebook"].map((type) => {
       const connector = getConnector(type);
       return [type, connector.availability()];
     }),
@@ -59,7 +59,7 @@ export default async function CommunitiesPage() {
             <Card className="px-6 py-14 text-center">
               <p className="text-base font-medium text-mist-100">No sources connected</p>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-mist-500">
-                Start with a public RSS feed — no approval needed. Reddit requires OAuth credentials and, for commercial use, Reddit&apos;s written permission.
+                Start with a public RSS feed or the Reddit public archive — no approval needed. The official Reddit API requires OAuth credentials and, for commercial use, Reddit&apos;s written permission.
               </p>
             </Card>
           ) : (

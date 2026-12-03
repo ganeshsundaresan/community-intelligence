@@ -36,6 +36,13 @@
       "when": 1796260341500,
       "tag": "0004_numerous_lilith",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796298270214,
+      "tag": "0005_solid_sentinel",
+      "breakpoints": true
     }
   ]
 }

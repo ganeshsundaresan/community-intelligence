@@ -17,9 +17,14 @@ type Suggestion = {
 
 const TYPES = [
   { value: "rss", label: "RSS / Atom feed" },
-  { value: "reddit", label: "Reddit topic / subreddit (OAuth)" },
+  { value: "reddit_archive", label: "Reddit subreddit (public archive, no login)" },
+  { value: "reddit", label: "Reddit topic / subreddit (official OAuth)" },
   { value: "facebook", label: "Facebook (approval required)" },
 ];
+
+function isRedditType(type: string): boolean {
+  return type === "reddit" || type === "reddit_archive";
+}
 
 export function SourceForm({
   suggestions,
@@ -59,17 +64,17 @@ export function SourceForm({
           type,
           name:
             name ||
-            (type === "reddit"
+            (isRedditType(type)
               ? query || (subreddit ? `r/${subreddit}` : "")
               : url),
           url:
-            type === "reddit"
+            isRedditType(type)
               ? subreddit
                 ? `https://www.reddit.com/r/${subreddit.replace(/^r\//i, "")}/`
                 : `https://www.reddit.com/search/?q=${encodeURIComponent(query)}`
               : url,
           config:
-            type === "reddit"
+            isRedditType(type)
               ? {
                   subreddit: subreddit ? subreddit.replace(/^r\//i, "") : undefined,
                   query: query || undefined,
@@ -119,54 +124,67 @@ export function SourceForm({
         </label>
       </div>
 
-      {type === "reddit" ? (
+      {isRedditType(type) ? (
         <div className="space-y-3">
           <label className="block">
-            <span className="label mb-1.5 block">Topic to search</span>
+            <span className="label mb-1.5 block">
+              Topic to search {type === "reddit_archive" ? "(or set a subreddit below)" : ""}
+            </span>
             <input
               className="input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. home battery, inverter fault, solar quote"
+              placeholder="e.g. skincare, perfume, cycling, home battery"
             />
             <span className="mt-1.5 block text-[10px] leading-relaxed text-mist-600">
-              The source is named after this topic. Search covers all of Reddit unless you narrow it to a subreddit below.
+              {type === "reddit_archive"
+                ? "Leave the subreddit empty and the source finds relevant public subreddits for any topic, then filters their newest posts. Set a subreddit to monitor just that community."
+                : "The source is named after this topic. Search covers all of Reddit unless you narrow it to a subreddit below."}
             </span>
           </label>
           <label className="block">
             <span className="label mb-1.5 block">Subreddit (optional)</span>
             <div className="flex items-center gap-2">
               <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2.5 text-sm text-mist-500">reddit.com/r/</span>
-              <input className="input" value={subreddit} onChange={(e) => setSubreddit(e.target.value)} placeholder="solarUK" />
+              <input
+                className="input"
+                value={subreddit}
+                onChange={(e) => setSubreddit(e.target.value)}
+                placeholder="solarUK"
+              />
             </div>
             <span className="mt-1.5 block text-[10px] leading-relaxed text-mist-600">
-              Fill either the topic or the subreddit. Official Reddit API requires OAuth credentials and recorded approval.
+              {type === "reddit_archive"
+                ? "Fetches public posts and comments through a public archive — no Reddit login or OAuth app needed. Leave it empty to search across relevant subreddits. Reddit's terms still apply for commercial use."
+                : "Fill either the topic or the subreddit. Official Reddit API requires OAuth credentials and recorded approval."}
             </span>
           </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="btn-secondary px-2.5 py-1.5 text-[11px]"
-              onClick={() => {
-                setSubreddit("all");
-                setQuery("");
-                setName("Reddit /r/all");
-              }}
-            >
-              Preset: /r/all
-            </button>
-            <button
-              type="button"
-              className="btn-secondary px-2.5 py-1.5 text-[11px]"
-              onClick={() => {
-                setSubreddit("");
-                setQuery("");
-                setName("");
-              }}
-            >
-              Preset: topic search
-            </button>
-          </div>
+          {type === "reddit" ? (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary px-2.5 py-1.5 text-[11px]"
+                onClick={() => {
+                  setSubreddit("all");
+                  setQuery("");
+                  setName("Reddit /r/all");
+                }}
+              >
+                Preset: /r/all
+              </button>
+              <button
+                type="button"
+                className="btn-secondary px-2.5 py-1.5 text-[11px]"
+                onClick={() => {
+                  setSubreddit("");
+                  setQuery("");
+                  setName("");
+                }}
+              >
+                Preset: topic search
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : type === "rss" ? (
         <div className="space-y-3">
@@ -277,7 +295,7 @@ export function SourceForm({
                   onClick={() => {
                     setType(s.type);
                     setName(s.name);
-                    if (s.type === "reddit" || s.type === "reddit_rss") setSubreddit(s.identifier);
+                    if (isRedditType(s.type) || s.type === "reddit_rss") setSubreddit(s.identifier);
                     else setUrl(s.identifier);
                   }}
                 >
@@ -352,6 +370,24 @@ export function ImportForm({ projectId }: { projectId: string }) {
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
       </div>
+      <label className="block">
+        <span className="label mb-1.5 block">Or choose a file (e.g. the scraper&apos;s reddit.json)</span>
+        <input
+          type="file"
+          accept=".json,.csv,application/json,text/csv"
+          className="input cursor-pointer text-xs file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-mist-200"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setText(await file.text());
+            if (/\.json$/i.test(file.name)) setFormat("json");
+            if (/\.csv$/i.test(file.name)) setFormat("csv");
+            if (!name || name === "Imported discussions") {
+              setName(file.name.replace(/\.(json|csv)$/i, ""));
+            }
+          }}
+        />
+      </label>
       <label className="block">
         <span className="label mb-1.5 block">
           Paste {format === "csv" ? "CSV with a title column (url, body, author, community, date optional)" : "JSON array or { items: [...] }"}
