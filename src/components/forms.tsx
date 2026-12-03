@@ -36,6 +36,7 @@ export function SourceForm({
   const [url, setUrl] = useState("");
   const [subreddit, setSubreddit] = useState("");
   const [query, setQuery] = useState("");
+  const [topicFeed, setTopicFeed] = useState("");
   const [keywords, setKeywords] = useState("");
   const [frequency, setFrequency] = useState("60");
   const [loading, setLoading] = useState(false);
@@ -85,6 +86,7 @@ export function SourceForm({
       setUrl("");
       setSubreddit("");
       setQuery("");
+      setTopicFeed("");
       setKeywords("");
       router.refresh();
     } catch (err) {
@@ -141,6 +143,72 @@ export function SourceForm({
               Fill either the topic or the subreddit. Official Reddit API requires OAuth credentials and recorded approval.
             </span>
           </label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn-secondary px-2.5 py-1.5 text-[11px]"
+              onClick={() => {
+                setSubreddit("all");
+                setQuery("");
+                setName("Reddit /r/all");
+              }}
+            >
+              Preset: /r/all
+            </button>
+            <button
+              type="button"
+              className="btn-secondary px-2.5 py-1.5 text-[11px]"
+              onClick={() => {
+                setSubreddit("");
+                setQuery("");
+                setName("");
+              }}
+            >
+              Preset: topic search
+            </button>
+          </div>
+        </div>
+      ) : type === "rss" ? (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="label mb-1.5 block">Feed URL</span>
+            <input
+              className="input"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/feed.xml"
+              type="url"
+              required
+            />
+          </label>
+          <div className="rounded-lg border border-white/[0.09] bg-white/[0.025] p-3">
+            <span className="label mb-1.5 block">Or generate a news feed for any topic</span>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                className="input"
+                value={topicFeed}
+                onChange={(e) => setTopicFeed(e.target.value)}
+                placeholder="e.g. home battery, skincare, cycling helmets"
+              />
+              <button
+                type="button"
+                className="btn-secondary shrink-0 px-3 py-2 text-xs"
+                disabled={topicFeed.trim().length < 2}
+                onClick={() => {
+                  const topic = topicFeed.trim();
+                  setUrl(
+                    `https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=en-GB&gl=GB&ceid=GB:en`,
+                  );
+                  if (!name) setName(topic);
+                }}
+              >
+                Use topic feed
+              </button>
+            </div>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-mist-600">
+              Creates a Google News RSS feed for that topic. Live news coverage, no Reddit credentials.
+            </p>
+          </div>
         </div>
       ) : (
         <label className="block">

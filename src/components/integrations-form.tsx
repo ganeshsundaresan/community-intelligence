@@ -156,7 +156,15 @@ export function IntegrationsForm({
           </code>
           <p className="mt-2 text-[11px] leading-relaxed text-mist-600">
             Put exactly this value in the Reddit app’s <strong>redirect uri</strong> field. Then save the
-            client ID/secret above and authorize the account.
+            client ID/secret above and authorize the account.{" "}
+            <a
+              href="https://github.com/ganeshsundaresan/community-intelligence/blob/master/docs/REDDIT_APPROVAL.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-signal-500 underline decoration-signal-500/30 underline-offset-2"
+            >
+              Reddit approval checklist
+            </a>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {settings.redditAuthorized ? (

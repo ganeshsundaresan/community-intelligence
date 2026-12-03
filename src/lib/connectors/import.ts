@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Connector, ConnectorOutcome, ConnectorSource, NewItem } from "./types";
+import type { Connector, ConnectorOutcome, ConnectorSource, NewComment, NewItem } from "./types";
 
 /** Minimal RFC-4180 CSV parser (quotes, escaped quotes, embedded newlines). */
 export function parseCsv(text: string): string[][] {
@@ -51,6 +51,46 @@ function pick(row: Record<string, string>, keys: string[]): string {
   return "";
 }
 
+function toComments(value: unknown, itemIndex: number): NewComment[] {
+  let raw: unknown = value;
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    if (!text) return [];
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return [{ externalId: `import-c-${itemIndex}-0`, body: text.slice(0, 5000) }];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 50)
+    .map((entry, i): NewComment | null => {
+      if (typeof entry === "string") {
+        const body = entry.trim();
+        return body
+          ? { externalId: `import-c-${itemIndex}-${i}`, body: body.slice(0, 5000) }
+          : null;
+      }
+      if (!entry || typeof entry !== "object") return null;
+      const record = entry as Record<string, unknown>;
+      const body = String(
+        record.body ?? record.content ?? record.text ?? record.comment ?? "",
+      ).trim();
+      if (!body) return null;
+      const dateRaw = record.publishedAt ?? record.published_at ?? record.date ?? record.created_at;
+      const date = dateRaw ? new Date(String(dateRaw)) : null;
+      return {
+        externalId:
+          String(record.externalId ?? record.external_id ?? record.id ?? `import-c-${itemIndex}-${i}`).slice(0, 512),
+        body: body.slice(0, 5000),
+        author: record.author ? String(record.author).slice(0, 200) : null,
+        publishedAt: date && !Number.isNaN(date.getTime()) ? date : null,
+      };
+    })
+    .filter((c): c is NewComment => c !== null);
+}
+
 function toItem(input: Record<string, unknown>, index: number): NewItem | null {
   const title = String(input.title ?? input.name ?? "").trim();
   const body = String(input.body ?? input.content ?? input.text ?? input.comment ?? "").trim();
@@ -71,6 +111,7 @@ function toItem(input: Record<string, unknown>, index: number): NewItem | null {
     author: input.author ? String(input.author).slice(0, 200) : null,
     community: String(input.community ?? input.source ?? "Imported").slice(0, 200),
     publishedAt: published && !Number.isNaN(published.getTime()) ? published : null,
+    comments: toComments(input.comments ?? input.comments_json, index),
     raw: { imported: true },
   };
 }
@@ -109,6 +150,7 @@ export function parseImportText(text: string, format: "csv" | "json"): NewItem[]
         community: pick(record, ["community", "source", "subreddit", "forum"]),
         publishedAt: pick(record, ["publishedat", "published_at", "date", "created_at", "published"]),
         externalId: pick(record, ["externalid", "external_id", "id"]),
+        comments: pick(record, ["comments", "comments_json"]),
       },
       i,
     );

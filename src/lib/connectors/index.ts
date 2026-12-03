@@ -37,17 +37,39 @@ export type SourceSuggestion = {
 const SOLAR_SUGGESTIONS: Omit<SourceSuggestion, "status" | "statusDetail">[] = [
   {
     type: "rss",
-    name: "Solar Power Portal",
-    identifier: "https://www.solarpowerportal.co.uk/rss",
-    url: "https://www.solarpowerportal.co.uk/rss",
-    rationale: "UK solar industry news and policy updates.",
+    name: "PV Magazine",
+    identifier: "https://www.pv-magazine.com/feed/",
+    url: "https://www.pv-magazine.com/feed/",
+    rationale: "Global solar and storage news — verified working feed.",
+  },
+  {
+    type: "rss",
+    name: "Energy-Storage.News",
+    identifier: "https://www.energy-storage.news/feed/",
+    url: "https://www.energy-storage.news/feed/",
+    rationale: "Battery and energy-storage market news — verified working feed.",
+  },
+  {
+    type: "rss",
+    name: "Renewables Now (renews.biz)",
+    identifier: "https://www.renews.biz/feed/",
+    url: "https://www.renews.biz/feed/",
+    rationale: "Renewable-energy industry news — verified working feed.",
   },
   {
     type: "rss",
     name: "Renewable Energy World",
     identifier: "https://www.renewableenergyworld.com/feed/",
     url: "https://www.renewableenergyworld.com/feed/",
-    rationale: "Global renewables news for market context.",
+    rationale: "Global renewables news for market context — verified working feed.",
+  },
+  {
+    type: "rss",
+    name: "Google News — solar battery",
+    identifier:
+      "https://news.google.com/rss/search?q=solar+battery&hl=en-GB&gl=GB&ceid=GB:en",
+    url: "https://news.google.com/rss/search?q=solar+battery&hl=en-GB&gl=GB&ceid=GB:en",
+    rationale: "Topic-based news feed; works for any topic.",
   },
 ];
 

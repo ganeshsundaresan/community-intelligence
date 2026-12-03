@@ -39,6 +39,32 @@ describe("JSON import", () => {
     expect(items).toHaveLength(1);
   });
 
+  it("imports comments from a licensed export", () => {
+    const items = parseImportText(
+      JSON.stringify([
+        {
+          title: "Battery thread",
+          body: "Which battery?",
+          comments: [
+            "We went with a 5kWh unit.",
+            { body: "Check the warranty terms.", author: "sam", publishedAt: "2026-01-02" },
+          ],
+        },
+      ]),
+      "json",
+    );
+    expect(items[0].comments).toHaveLength(2);
+    expect(items[0].comments?.[1]).toMatchObject({ body: "Check the warranty terms.", author: "sam" });
+  });
+
+  it("parses a JSON comments column from CSV", () => {
+    const items = parseImportText(
+      'title,body,comments\n"Thread","Body","[""First comment"",""Second comment""]"',
+      "csv",
+    );
+    expect(items[0].comments).toHaveLength(2);
+  });
+
   it("rejects invalid JSON shapes", () => {
     expect(() => parseImportText(JSON.stringify({ nope: true }), "json")).toThrow();
   });
