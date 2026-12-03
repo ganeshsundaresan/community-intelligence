@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { relevanceTokens, searchWeb } from "./web-research";
+import { bestPassage, relevanceTokens, searchWeb } from "./web-research";
 
 const DDG = `<!doctype html><html><body>
   <div class="result result--ad"><a class="result__a" href="https://advert.example">Advert</a></div>
@@ -29,6 +29,19 @@ describe("web relevance", () => {
     expect(tokens).not.toContain("which");
     expect(tokens).not.toContain("recommend");
     expect(tokens).not.toContain("2026");
+  });
+});
+
+describe("web relevance", () => {
+  it("picks the passage that answers the question, not the intro", () => {
+    const text = [
+      "Attar is a concentrated perfume oil with a long history.",
+      "The best attar brands for men include Amouage, Ajmal and Swiss Arabian. Expect to pay GBP 40 to GBP 200.",
+      "Shipping and returns vary by retailer.",
+    ].join("\n\n");
+    const passage = bestPassage(text, ["attar", "brands", "men"]);
+    expect(passage).toContain("Amouage, Ajmal and Swiss Arabian");
+    expect(passage).not.toContain("concentrated perfume oil");
   });
 });
 
